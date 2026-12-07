@@ -414,7 +414,7 @@ header .download-options{position:absolute;right:0;top:calc(100% + 6px);z-index:
 header{overflow:visible}
 header .controls{flex-wrap:wrap}
 @media(max-width:600px){header .download-options{position:static;margin-top:6px}.pending-tools{justify-content:flex-start}}
-</style>
+.stats .stat{font:inherit;color:var(--text);text-align:left}.stats .stat.active{outline:2px solid var(--blue);outline-offset:-2px}.chips{align-items:center}.chips:before{content:"Plataforma";font-size:12px;color:var(--muted)}</style>
 </head>
 <body>
 
@@ -816,9 +816,9 @@ function renderChips() {
   const count = (f) => entries.filter((e) => hit(e, f)).length;
   const defs = [["all", "Todos"], ["red", "🔴 Cheating"], ["yellow", "🟡 Sospechoso"], ["green", "🟢 Limpio"], ["pending", "⏳ Pendientes"],
     ["p:java", "☕ Java"], ["p:bedrock", "🧱 Bedrock"], ["p:mobile", "📱 Móvil"]];
-  $("stats").innerHTML = [["all", "Total", ""], ["red", "Cheating", "s-red"], ["yellow", "Sospechosos", "s-yellow"], ["green", "Limpios", "s-green"], ["pending", "Pendientes", "s-pending"]]
-    .map(([k, t, c]) => `<div class="stat ${c} ${filter === k ? "active" : ""}" data-f="${k}"><b>${count(k)}</b><span>${t}</span></div>`).join("");
-  $("chips").innerHTML = defs.map(([k, t]) => `<button class="chip ${filter === k ? "active" : ""}" data-f="${k}">${t} (${count(k)})</button>`).join("")
+  $("stats").innerHTML = [["all", "Total", ""], ["red", "Indicios fuertes", "s-red"], ["yellow", "Sospechosos", "s-yellow"], ["green", "Sin indicios", "s-green"], ["pending", "Pendientes", "s-pending"]]
+    .map(([k, t, c]) => `<button type="button" class="stat ${c} ${filter === k ? "active" : ""}" data-f="${k}"><b>${count(k)}</b><span>${t}</span></button>`).join("");
+  $("chips").innerHTML = defs.filter(([k]) => k.startsWith("p:")).map(([k, t]) => `<button class="chip ${filter === k ? "active" : ""}" data-f="${k}">${t} (${count(k)})</button>`).join("")
     + `<span class="stamp">${loading ? "Actualizando…" : lastLoad ? "Actualizado " + lastLoad.toLocaleTimeString() : ""}</span>`;
 }
 function renderList() {
