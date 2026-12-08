@@ -475,7 +475,7 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 .sheet-part dl>div{display:grid;grid-template-columns:minmax(8rem,35%) minmax(0,1fr);gap:14px;padding:9px 0;border-bottom:1px solid #352b3c;font-size:13px;line-height:1.5}
 .sheet-part dl>div:last-child{border:0}.sheet-part dt{color:#c1afcb}.sheet-part dd{margin:0;overflow-wrap:anywhere;color:#f4ecf7}
 @media(max-width:520px){.sheet-part dl{margin-left:0}.sheet-part dl>div{grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:8px}}
-</style></head>
+</style><style>.folder-walk{background:#23192c;border:1px solid #654576;border-radius:12px;padding:14px 16px;margin-bottom:14px}.folder-walk>b{color:#efdcff}.folder-walk li{margin:8px 0;line-height:1.55}.folder-walk strong{overflow-wrap:anywhere}.folder-walk kbd{background:#141018;border:1px solid #5c4a65;border-radius:4px;padding:1px 5px;color:#f3eafa}.how-body .how-title{margin-top:12px}</style></head>
 <body>
 
 <!-- LOGIN -->
@@ -1060,8 +1060,6 @@ function renderDetail() {
       </div>`;
     return;
   }
-  let review = {};
-  try { review = JSON.parse(store.get(reviewKey(e))) || {}; } catch {}
   const f = Array.isArray(d.findings) ? d.findings : [];
   const real = f.filter((x) => !x.probable_fp && x.level !== "info");
   const reds = real.filter((x) => x.level === "red").length;
@@ -1251,8 +1249,8 @@ function renderDetail() {
 
   // ── Pestaña Macros: mi lectura (¿legit o chiteado?) + detalle plegado ──
   const hkR = ck && !ck.skipped && ck.hook ? ck.hook : null;
-  const ckRed = !!(ck && !ck.skipped && ((ck.flags || []).some((f) => f.level === "red") || (hkR && (hkR.left_inj > 0 || hkR.side_inj > 0))));
-  const ckYel = !!(ck && !ck.skipped && (ck.flags || []).some((f) => f.level === "yellow"));
+  const ckRed = !!(ck && !ck.skipped && (ck.flags || []).some((f) => f.level === "red"));
+  const ckYel = !!(ck && !ck.skipped && ((ck.flags || []).some((f) => f.level === "yellow") || hkR?.left_inj || hkR?.side_inj));
   const burstMacro = !!(hkR && (hkR.bursts || []).length >= 4 && Math.min(...hkR.bursts) >= 3 && Math.max(...hkR.bursts) - Math.min(...hkR.bursts) <= 1);
   const nMouse = (d.input_devices || []).filter((x) => x.kind === "mouse" && x.bus !== "Integrado/otro").length;
   const hmReal = hm.filter((r) => !isBen(r.folder));
@@ -1262,13 +1260,13 @@ function renderDetail() {
   const fireHit = hwTot >= 12 || hwList.length >= 4;
   const fireHtml = hwList.length
     ? `<div class="row usb">🔥 <b>${hwTot}</b> clics en ráfagas de máquina (desviación ≤ 6 ms).</div>` + hwList.map((b) => `<div class="row usb">• Ráfaga de <b>${b[0]}</b> clics, uno cada <b>${b[1]} ms</b> (desviación ${b[2]} ms)</div>`).join("")
-      + `<div class="row usb"><span class="kv">Una persona no hace clics tan parejos. Es un botón «fire» (ráfaga por hardware) o un macro del mouse. <b>Está prohibido en este servidor.</b></span></div>`
+      + `<div class="row usb"><span class="kv">Los intervalos se parecen entre sí. Repite la prueba con el mismo botón y contrasta el resultado con la regla de la modalidad.</span></div>`
     : `<div class="empty"><p>Sin ráfagas de máquina en la prueba. Esto no descarta un «fire» que no se pulsó: pídele que pulse todos los botones extra.</p></div>`;
   // [clave, nivel, texto corto, paso para ti]
   const R = [
     ["Prueba de clics", !ck || ck.skipped ? "🟡" : ckRed ? "🔴" : ckYel ? "🟡" : "🟢",
-      !ck ? "No hay prueba de clics en este escaneo." : ck.skipped ? "Se omitió la prueba de clics." : ckRed ? "Hay clics que no vinieron del mouse físico o un patrón de macro." : ckYel ? "El ritmo de clics tiene algo raro." : "Clics de persona normal.",
-      "Abre Minecraft en un mundo, haz clic izquierdo rápido 30 s (3 fases) con su mouse y mira si el ritmo es parejo como máquina."],
+      !ck ? "No hay prueba de clics en este escaneo." : ck.skipped ? "Se omitió la prueba de clics." : ckRed ? "Hay clics que no vinieron del mouse físico o un patrón de macro." : ckYel ? "Hay señales para comprobar. El control remoto también puede generar clics." : "Sin alertas de clics en esta toma.",
+      "Pide al jugador que repita la instrucción del scanner con el mouse que usó. Durante la prueba evita hacer clic a través de AnyDesk."],
     ["Botones laterales", !hkR ? "⚪" : burstMacro ? "🔴" : hkR.side === 0 ? "🟡" : "🟢",
       !hkR ? "Sin datos de botones laterales." : burstMacro ? "Cada botón lateral dispara siempre la misma ráfaga: macro atado al botón." : hkR.side === 0 ? "No se pulsaron los laterales." : "Laterales usados sin ráfagas repetidas.",
       "Pulsa tú los laterales 10 veces con un clic después de cada uno; luego uno solo sin clic: si algo se activa, hay un bind."],
@@ -1462,10 +1460,8 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
     <button class="btn" data-act="guideFinding">${reds || yellows ? "Abrir primer hallazgo" : "Consultar hallazgos"}</button></section>
     ${buildBrief(d)}
     <details class="how" style="margin:0 0 14px"><summary>🔍 Explicación completa del veredicto</summary><div class="how-body">${vdCompact}</div></details>
-    <div class="actions" style="margin:-6px 0 16px"><button class="btn btn-gen" data-act="share">🎫 Compartir resultado (ticket)</button></div>
-    <details class="review-record"><summary>Seguimiento del staff${review.note ? " · anotación guardada" : ""}</summary>
-    <label for="reviewState">Resultado de la comprobación</label><select id="reviewState">${["Pendiente de comprobar","Explicación legítima","Infracción confirmada","Resultado inconcluso"].map(x => `<option${x === review.state ? " selected" : ""}>${x}</option>`).join("")}</select>
-    <label for="reviewNote">Qué comprobaste</label><textarea id="reviewNote" rows="2" maxlength="1000" placeholder="Describe la señal, la regla y cómo la verificaste.">${esc(review.note || "")}</textarea><small>El seguimiento de este caso se guarda en este navegador.</small><button class="btn" data-act="saveReview">Guardar seguimiento</button><span role="status" id="reviewSaved"></span></details>
+    <div class="actions" style="margin:-6px 0 16px"><button class="btn btn-gen" data-act="share">🎫 Preparar resumen para el ticket</button></div>
+    
     <details class="evidence-navigation"><summary>Más herramientas de revisión</summary><div class="tabs">
       <div class="tg"><span class="tg-l">Lo importante</span><div class="tg-b"><button class="tab-btn active" data-tab="0">🚨 Hallazgos</button><button class="tab-btn" data-tab="12">⏱️ Actividad</button><button class="tab-btn" data-tab="7">📸 Captura</button><button class="tab-btn" data-tab="13">🎥 Grabación</button></div></div>
       <div class="tg"><span class="tg-l">Evidencia</span><div class="tg-b"><button class="tab-btn" data-tab="1">🕒 Línea de tiempo</button><button class="tab-btn" data-tab="3">⚙️ Ejecutados</button><button class="tab-btn" data-tab="4">📂 Recientes</button><button class="tab-btn" data-tab="9">📄 Logs</button></div></div>
@@ -1675,13 +1671,8 @@ function downloadCurrent() {
 
 // ── GUÍAS: CÓMO COMPROBAR CADA HALLAZGO ─────────────────────────
 const GUIDES = {
-  generic: { t: "🔎 Cómo revisar esto, paso a paso", intro: "Imagina que revisas algo en la casa de alguien que aceptó dejarte mirar. Vas despacio y con calma.",
-    steps: [
-      "📍 Copia la ruta (el botón de abajo). Es la dirección exacta del archivo en su computadora.",
-      "🖥 Ábrela tú en el Explorador por AnyDesk (activa 'Elementos ocultos').",
-      "🕒 Mira la fecha. Si el archivo apareció justo antes de jugar, es sospechoso.",
-      "🛡 Copia el SHA-256 (el código largo) y pégalo en virustotal.com. Si muchos lo marcaron como peligroso, es una gran pista.",
-      "🗣 Pregunta: ¿qué es este archivo y cómo llegó aquí? Su respuesta cuenta tanto como lo que ves."] },
+  generic: { t: "Comprobar el hallazgo", intro: "Lee el dato observado y comprueba si se relaciona con la partida.",
+    steps: ["Identifica el archivo, programa o evento que menciona el informe.", "Compara su función y la hora con lo ocurrido en el servidor. Si es un mod, consulta la lista permitida para esa modalidad.", "Si la información disponible admite varias explicaciones, deja el resultado como inconcluso."] },
   dll: { t: "🧩 Pieza (DLL) cargada dentro del juego", intro: "Una DLL es una pieza que un programa carga para usar. No se abre con doble clic. Nunca la ejecutes: solo se mira.",
     steps: [
       "🖥 Por AnyDesk abre el Administrador de tareas (Ctrl + Shift + Esc) y busca 'javaw'. Ese es Minecraft.",
@@ -1741,13 +1732,8 @@ const GUIDES = {
       "🎮 Si el mouse tiene programa de macros (G HUB, Synapse, Bloody), pide que lo abra y muestre sus perfiles.",
       "🧩 Un aparato tipo Arduino o Raspberry Pi que se hace pasar por mouse es sospechoso: pregunta para qué lo usa.",
       "🕒 Compara la hora en que se conectó con la hora del escaneo."] },
-  macros: { t: "🖱 Macros (el mouse hace trampa solo)", intro: "Un macro hace varios clics con una sola pulsación. En un duelo eso no es justo.",
-    steps: [
-      "🎯 Haz la prueba de clics en vivo (la de 3 fases de la pestaña Macros). Es la forma más clara de ver si hay macro.",
-      "🔘 Fase 1: clics izquierdos rápidos. Fase 2: botón lateral + 3 clics. Fase 3: solo lateral, sin clic izquierdo.",
-      "🚨 Si en la fase 3 aparecen clics izquierdos sin tocar el botón izquierdo, el botón lateral hace trampa.",
-      "🖥 Abre tú el programa de su mouse (Logitech G HUB, Razer Synapse...) y mira qué botones tienen macros.",
-      "🗣 Pregunta: ¿tienes macros? ¿Cuáles y desde cuándo?"] },
+  macros: { t: "Revisar una posible macro", intro: "Comprueba qué envió el mouse y si esa función está permitida en el mundo donde jugó.",
+    steps: ["Pregunta qué mouse usó. Si tiene varios, identifica el que utilizó durante la partida.", "Pide al jugador que pulse una sola vez el botón indicado y que suelte el mouse. Durante la medición deja que lo maneje él. Si se equivoca, repite ese paso.", "Si observas varios clics, revisa con él la asignación de ese botón en el perfil del juego. Un perfil guardado o una aplicación instalada, por sí solos, no acreditan uso en la partida."] },
   hidden: { t: "🙈 Archivo o carpeta escondida", intro: "Los cheats se esconden en lugares que casi nadie mira.",
     steps: [
       "👀 En el Explorador activa 'Mostrar elementos ocultos' (pestaña Ver).",
@@ -1902,21 +1888,18 @@ function howHtml(x) {
   const path = f ? f.path : (pm ? pm[0] : "");
   let fileBlock = "";
   if (path) {
-    const hashCmd = `Get-FileHash -Algorithm SHA256 -LiteralPath "${path}"`;
-    const openCmd = `explorer.exe /select,"${path}"`;
-    fileBlock = `<div class="how-file"><div class="kv">Ruta: <span class="how-path">${esc(path)}</span></div>
+    const split = path.lastIndexOf("\\");
+    const folder = /^[A-Za-z]:\\/.test(path) && !/[\r\n"<>|*?]/.test(path) ? path.slice(0, split + 1) : "";
+    fileBlock = `<div class="how-file">${folder ? `<div class="folder-walk"><b>📂 Encuentra el archivo en Windows</b><ol><li>Pulsa <strong>Copiar carpeta</strong>.</li><li>En el PC del jugador abre el Explorador con <kbd>Windows + E</kbd>. Pulsa <kbd>Ctrl + L</kbd>, pega la carpeta y pulsa <kbd>Enter</kbd>.</li><li>Busca <strong>${esc(path.slice(split+1))}</strong>. Con clic derecho abre <strong>Propiedades</strong> para comparar el nombre y la fecha con el informe. Si ya no está, registra que no pudiste verificarlo.</li></ol><button class="btn" data-act="copy" data-text="${esc(folder)}">📂 Copiar carpeta</button></div>` : ""}<div class="kv">Ruta: <span class="how-path">${esc(path)}</span></div>
       ${f ? `<div class="kv" style="margin-top:6px">Tamaño: <b>${Math.round((f.size || 0) / 1024)} KB</b> · Creado: <b>${esc(f.created || "?")}</b> · Modificado: <b>${esc(f.modified || "?")}</b></div>
       ${f.sha256 ? `<div class="kv" style="margin-top:4px">SHA-256: <span class="how-path">${esc(f.sha256)}</span></div>` : ""}
       <div class="kv" style="margin-top:4px">Descargado desde: <b>${esc(f.hosturl || "sin marca de descarga")}</b>${f.referrerurl ? " · Página: <b>" + esc(f.referrerurl) + "</b>" : ""}</div>` : ""}
       <div class="actions">
-        <button class="btn" data-act="copy" data-text="${esc(path)}">📋 Copiar ruta</button>
-        <button class="btn" data-act="copy" data-text="${esc(openCmd)}">📂 Copiar comando "abrir carpeta"</button>
-        <button class="btn" data-act="copy" data-text="${esc(hashCmd)}">#️⃣ Copiar comando de hash</button>
-        ${f && f.sha256 ? `<a class="btn" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/file/${esc(f.sha256)}">🛡 Buscar en VirusTotal</a>` : ""}
+        <button class="btn" data-act="copy" data-text="${esc(path)}">📋 Copiar ruta</button>        ${f && f.sha256 ? `<a class="btn" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/file/${esc(f.sha256)}">🛡 Buscar en VirusTotal</a>` : ""}
       </div></div>`;
   }
   return `<details class="how"><summary>🔎 Cómo comprobarlo y dónde encontrarlo</summary><div class="how-body">
-    <div class="how-title">${g.t}</div><div>${g.intro}</div>${fileBlock}<ol>${g.steps.map((t) => `<li>${t}</li>`).join("")}</ol></div></details>`;
+    ${fileBlock}<div class="how-title">${g.t}</div><div>${g.intro}</div><ol>${g.steps.map((t) => `<li>${t}</li>`).join("")}</ol></div></details>`;
 }
 
 // ── RESUMEN PARA SANCIÓN + FILTROS ───────────────────────────────
@@ -1966,7 +1949,7 @@ document.addEventListener("click", (ev) => {
 });
 
 // ── COMPARTIR RESULTADO (ticket): solo veredicto + motivos, sin datos del PC ──
-const VERDICT_TXT = { red: ["CHEATING", "🔴", "#ff5c7a"], yellow: ["SOSPECHOSO", "🟡", "#ffc857"], green: ["LIMPIO", "🟢", "#3ddc97"] };
+const VERDICT_TXT = { red: ["INDICIOS FUERTES", "🔴", "#ff5c7a"], yellow: ["REQUIERE REVISIÓN", "🟡", "#ffc857"], green: ["SIN INDICIOS", "🟢", "#3ddc97"] };
 function redactTxt(t) {
   return String(t || "")
     .replace(/([A-Za-z]:\\Users\\)[^\\\/"'<>|]{1,30}/gi, "$1…")      // usuario de Windows en rutas
@@ -1984,17 +1967,22 @@ function openShare() {
   if (!e || !e.data || e.kind === "pending") return toast("Selecciona un escaneo terminado", true);
   const d = e.data, lvl = entryLevel(e);
   const items = shareItems(d);
+  let review = {};
+  try { review = JSON.parse(store.get(reviewKey(e))) || {}; } catch {}
   _share = { d, lvl, items };
   openModal(`
-    <h2>🎫 Compartir resultado</h2>
+    <h2>🎫 Preparar el ticket</h2>
     <p>Genera una versión simple para el ticket: <b>solo</b> nick, código, fecha, veredicto y los motivos que marques. No incluye datos del PC, usuario de Windows, país, capturas ni el resto del reporte.</p>
-    <div class="section-title" style="margin-top:14px">📝 MOTIVOS A MOSTRAR</div>
+    <div class="section-title" style="margin-top:14px">📝 Selecciona solo lo que comprobaste</div>
     <div id="shList" style="max-height:230px;overflow:auto">${items.length ? items.map((x) => `
       <label style="display:flex;gap:8px;align-items:flex-start;padding:6px 2px;font-size:12px;cursor:pointer">
-        <input type="checkbox" data-sh="${x.i}" ${x.level === "red" ? "checked" : ""} style="width:auto;margin:2px 0 0">
+        <input type="checkbox" data-sh="${x.i}" style="width:auto;margin:2px 0 0">
         <span><span class="badge ${x.level}">${x.level === "red" ? "GRAVE" : "ALERTA"}</span> <b>${esc(x.module)}</b>: ${esc(x.title)}</span></label>`).join("")
       : `<p style="padding:8px 0">No hay hallazgos graves ni alertas: el resultado sale solo con el veredicto.</p>`}</div>
     <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:10px 0 0;cursor:pointer"><input type="checkbox" id="shDet" checked style="width:auto;margin:0"> Incluir una explicación corta de cada motivo</label>
+<details class="review-record"><summary>Mi anotación privada${review.note ? " · anotación guardada" : ""}</summary>
+    <label for="reviewState">Resultado de la comprobación</label><select id="reviewState">${["Pendiente de comprobar","Explicación legítima","Infracción confirmada","Resultado inconcluso"].map(x => `<option${x === review.state ? " selected" : ""}>${x}</option>`).join("")}</select>
+    <label for="reviewNote">¿Qué viste al repetir la prueba?</label><textarea id="reviewNote" rows="2" maxlength="1000" placeholder="Describe la señal, la regla y cómo la verificaste.">${esc(review.note || "")}</textarea><small>El seguimiento de este caso se guarda en este navegador.</small><button class="btn" data-act="saveReview">Guardar anotación</button><span role="status" id="reviewSaved"></span></details>
     <input id="shNote" type="text" maxlength="200" placeholder="Nota del staff (opcional)" autocomplete="off" style="margin-top:10px">
     <div class="actions">
       <button class="btn btn-gen" data-act="shCopy">📋 Copiar texto</button>
@@ -2141,7 +2129,7 @@ document.addEventListener("click", (ev) => {
       try {
         localStorage.setItem(reviewKey(current()), JSON.stringify({state:$("reviewState").value,note}));
         $("reviewSaved").textContent = " Guardado en este navegador.";
-        t.closest("details").querySelector("summary").textContent = "Seguimiento del staff · anotación guardada";
+        t.closest("details").querySelector("summary").textContent = "Mi anotación privada · anotación guardada";
       } catch { $("reviewSaved").textContent = " El navegador no pudo guardar la anotación."; }
       break;
     }
