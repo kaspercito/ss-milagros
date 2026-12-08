@@ -475,7 +475,11 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 .sheet-part dl>div{display:grid;grid-template-columns:minmax(8rem,35%) minmax(0,1fr);gap:14px;padding:9px 0;border-bottom:1px solid #352b3c;font-size:13px;line-height:1.5}
 .sheet-part dl>div:last-child{border:0}.sheet-part dt{color:#c1afcb}.sheet-part dd{margin:0;overflow-wrap:anywhere;color:#f4ecf7}
 @media(max-width:520px){.sheet-part dl{margin-left:0}.sheet-part dl>div{grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:8px}}
-</style><style>.folder-walk{background:#23192c;border:1px solid #654576;border-radius:12px;padding:14px 16px;margin-bottom:14px}.folder-walk>b{color:#efdcff}.folder-walk li{margin:8px 0;line-height:1.55}.folder-walk strong{overflow-wrap:anywhere}.folder-walk kbd{background:#141018;border:1px solid #5c4a65;border-radius:4px;padding:1px 5px;color:#f3eafa}.how-body .how-title{margin-top:12px}</style></head>
+</style><style>.folder-walk{background:#23192c;border:1px solid #654576;border-radius:12px;padding:14px 16px;margin-bottom:14px}.folder-walk>b{color:#efdcff}.folder-walk li{margin:8px 0;line-height:1.55}.folder-walk strong{overflow-wrap:anywhere}.folder-walk kbd{background:#141018;border:1px solid #5c4a65;border-radius:4px;padding:1px 5px;color:#f3eafa}.how-body .how-title{margin-top:12px}</style><style>
+#detail .case-heading{position:static;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:14px;padding:4px 0 17px;margin:0 0 18px;border:0;border-bottom:1px solid #45384e;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
+.case-heading h2{font-size:clamp(21px,3vw,29px);letter-spacing:-.035em}.case-heading .head{width:44px;height:44px;border-radius:10px}.case-heading p,.case-ref{font-size:12px;color:#bfafc9}.case-ref{margin-left:auto;font-family:ui-monospace,monospace}
+.file-events{background:#1c1721;border:1px solid #48364f;border-radius:14px;padding:16px 20px;margin-bottom:14px}.file-events h3{font-size:17px;display:flex;gap:10px;align-items:center}.file-events h3 span{background:#362341;color:#dfb6ff;border-radius:8px;padding:3px 9px;font-size:21px}.file-events ol{list-style:none;padding:0;margin:12px 0}.file-events li{border-left:2px solid #79558d;padding:3px 0 5px 14px;margin:10px 0}.file-events li div{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px}.file-events li strong{font-size:14px}.file-events time{color:#c6afcf;font-size:12px}.file-events li p{color:#e1d8e8;font-size:13px;margin:3px 0;overflow-wrap:anywhere}.events-help{font-size:13px;color:#c5b8cd;line-height:1.6;border-top:1px solid #3e3045;padding-top:10px}.file-events summary,.case-reference summary{cursor:pointer}.case-reference{margin:12px 0;color:#d3c1df}.case-reference>summary,.file-events details>summary{padding:8px 0;font-size:14px;font-weight:650}.case-reference .sheet-parts{margin-top:4px}
+</style></head>
 <body>
 
 <!-- LOGIN -->
@@ -1035,6 +1039,24 @@ function buildBrief(d) {
 }
 
 function reviewKey(e) { return JSON.stringify(["ss.review",cfg?.repo || "", e.data.code || e.name,e.data.timestamp || e.name]); }
+function historyCard(d) {
+  const timeline = Array.isArray(d.timeline) ? d.timeline : [];
+  const activity = Array.isArray(d.actividad) ? d.actividad : [];
+  const events = timeline.filter(x => x && (x.src === "Papelera" || x.src === "USN")).map(x => ({
+    title: x.src === "Papelera" ? "Actividad de la papelera" : "Cambio en un archivo",
+    detail: x.e, time: x.t, stamp: Number(x.ts) || 0
+  }));
+  for (const x of activity) {
+    if (x?.k !== "Borró" || !/Prefetch/i.test(x.e || "")) continue;
+    events.push({title:"Se ejecutó una herramienta", detail:String(x.e).split(/\(Prefetch\)/i)[0].trim(), time:x.t, stamp:Number(x.ts) || 0});
+  }
+  if (!events.length) return "";
+  events.sort((a,b) => b.stamp-a.stamp);
+  const row = x => `<li><div><strong>${esc(x.title)}</strong><time>${esc(x.time || "Hora sin registrar")}</time></div><p>${esc(x.detail || "Detalle sin registrar")}</p></li>`;
+  return `<section class="file-events"><h3><span aria-hidden="true">↺</span> Actividad de archivos</h3><ol>${events.slice(0,2).map(row).join("")}</ol>
+    ${events.length > 2 ? `<details><summary>Ver ${events.length-2} ${events.length === 3 ? "registro más" : "registros más"}</summary><ol>${events.slice(2).map(row).join("")}</ol></details>` : ""}
+    <p class="events-help"><b>Qué comprobar</b> · Compara la hora con la partida. La ejecución de una herramienta por sí sola no demuestra que se haya borrado un archivo.</p></section>`;
+}
 function renderDetail() {
   _fl = "main";
   const box = $("detail");
@@ -1326,7 +1348,7 @@ function renderDetail() {
   const ICON = { "Abrió": "🟢 Abrió", "Cerró": "⏹ Cerró", "Ocultó": "🙈 Ocultó", "Borró": "🗑️ Borró", "Cambió": "📝 Cambió", "Minecraft": "⛏️ Minecraft", "USB": "🔌 USB", "Defender": "🛡️ Defender", "Sistema": "⚙️ Sistema" };
   const before = (ts) => { const m = Math.max(0, Math.round((scanSec - ts) / 60)); return m < 1 ? "justo antes del SS" : m < 60 ? `${m} min antes` : `${Math.floor(m / 60)} h ${m % 60} min antes`; };
   const actRow = (x) => `<div class="arow finding ${x.l === "red" ? "red" : x.l === "yellow" ? "yellow" : ""}" data-k="${esc(x.k)}" data-l="${esc(x.l || "")}" style="padding:8px 12px;margin:6px 0">
-      <b>${esc(ICON[x.k] || x.k)}</b> <span class="kv">${esc(x.t)} · ${esc(scanSec ? before(x.ts) : "")}</span><br>${esc(x.e)}</div>`;
+      <b>${esc(x.k === "Borró" && /Prefetch/i.test(x.e || "") ? "Herramienta ejecutada" : x.k === "Borró" ? "Registro de archivo o papelera" : ICON[x.k] || x.k)}</b> <span class="kv">${esc(x.t)} · ${esc(scanSec ? before(x.ts) : "")}</span><br>${esc(x.e)}</div>`;
   const actBad = actAll.filter((x) => x.l);
   const actClosed = actAll.filter((x) => x.k === "Cerró" && scanSec - x.ts < 10800);
   const actHid = actAll.filter((x) => x.k === "Ocultó");
@@ -1341,7 +1363,7 @@ function renderDetail() {
           <div class="devc ${actBad.length ? "warn" : ""}"><b>${actBad.length}</b><span>sospechoso(s)</span></div>
           <div class="devc ${actClosed.length ? "warn" : ""}"><b>${actClosed.length}</b><span>cerrado(s) hace &lt; 3 h</span></div>
           <div class="devc ${actHid.length ? "warn" : ""}"><b>${actHid.length}</b><span>ocultado(s)</span></div>
-          <div class="devc"><b>${actDel.length}</b><span>borrado(s)</span></div>
+          <div class="devc"><b>${actDel.length}</b><span>registros asociados a borrado</span></div>
         </div>
         <div class="kv" style="font-size:12px;margin-top:8px">Un programa "cerrado hace poco" no es culpable por sí solo: mira si está en una carpeta rara, si su archivo ya no existe o si coincide con una firma.</div>
       </div>
@@ -1429,10 +1451,18 @@ function renderDetail() {
       </div>`;
   const isMob = platOf(d) === "mobile";
   box.innerHTML = `
-    <section class="identity-card"><h3>Ficha del jugador</h3>
-      <div class="profile">${headImg(mc.nick,true)}<div class="pname">${esc(mc.nick && mc.nick !== "?" ? mc.nick : "Nick por confirmar")}</div></div>
-      <dl class="case-facts">${[["Código de revisión",(d.code || "Sin registrar") + codeNote],["Plataforma",PLATFORMS[platOf(d)].label],[isMob ? "Fecha del celular" : "Fecha del equipo",d.timestamp],["Versión del juego",d.mc_version?.game || d.mc_version?.bedrock]].map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value || "Sin registrar")}</dd></div>`).join("")}</dl>
-<div class="sheet-parts"><details name="player-sheet" class="sheet-part"><summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg><span>Cuentas del jugador</span></summary><dl>      ${isMob ? "" : fact("Otras cuentas", (mc.alts && mc.alts.length) ? mc.alts.join(", ") : "Ninguna")}
+    <header class="case-heading">${headImg(mc.nick,true)}<div><h2>${esc(mc.nick && mc.nick !== "?" ? mc.nick : "Nick por confirmar")}</h2><p>${esc([PLATFORMS[platOf(d)].label,d.mc_version?.game || d.mc_version?.bedrock,d.timestamp].filter(Boolean).join(" · "))}</p></div><span class="case-ref">${esc((d.code || "Sin código") + codeNote)}</span></header>
+    ${historyCard(d)}
+    <nav class="case-jumps" aria-label="Consultar el caso"><button class="btn" data-act="caseJump" data-section="0">Hallazgos</button><button class="btn" data-act="caseJump" data-section="10">Mouse y macros</button><button class="btn" data-act="caseJump" data-section="2">Minecraft</button><button class="btn" data-act="caseJump" data-section="1">Línea de tiempo</button></nav>
+    ${coverageHtml}
+    <section class="guide-next"><h3>${reds ? "Comprueba el indicio prioritario" : yellows ? "Aclara la primera alerta" : "Comprueba el alcance del escaneo"}</h3>
+    <p>${reds || yellows ? "Lee qué se detectó y dónde. Abre los pasos de comprobación y contrasta la evidencia con las reglas de la modalidad." : "Revisa las comprobaciones incompletas antes de cerrar el caso. Puedes consultar también los hallazgos informativos."}</p>
+    <button class="btn" data-act="guideFinding">${reds || yellows ? "Abrir primer hallazgo" : "Consultar hallazgos"}</button></section>
+    ${buildBrief(d)}
+    <details class="how" style="margin:0 0 14px"><summary>🔍 Explicación completa del veredicto</summary><div class="how-body">${vdCompact}</div></details>
+    <div class="actions" style="margin:-6px 0 16px"><button class="btn btn-gen" data-act="share">🎫 Preparar resumen para el ticket</button></div>
+    
+    <details class="case-reference"><summary>Consultar cuentas, equipo y sesión</summary><div class="sheet-parts"><details name="player-sheet" class="sheet-part"><summary><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg><span>Cuentas del jugador</span></summary><dl>      ${isMob ? "" : fact("Otras cuentas", (mc.alts && mc.alts.length) ? mc.alts.join(", ") : "Ninguna")}
       ${fact("País", pc.country || "?")}
       ${fact(platOf(d) === "mobile" ? "Usuario" : "Usuario Windows", pc.user || "?")}
       ${isMob ? "" : fact("Cuentas de Windows activas", (Array.isArray(d.windows_users) && d.windows_users.filter((u) => u.enabled !== false).length) ? d.windows_users.filter((u) => u.enabled !== false).map((u) => u.name + (u.current ? " (actual)" : "")).join(", ") : "?")}</dl></details>
@@ -1451,17 +1481,7 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
       ${isMob ? "" : fact("Minecraft", mc.runtime || "?")}
       ${fact("Versión de Minecraft", d.mc_version && d.mc_version.game ? d.mc_version.game + (d.mc_version.tipo ? " · TIPO: " + d.mc_version.tipo : (d.mc_version.loader ? " · " + d.mc_version.loader : "")) + (d.mc_version.raw && d.mc_version.raw !== d.mc_version.game ? "  [nombre interno: " + d.mc_version.raw + "]" : "") + (d.mc_version.source ? "  (fuente: " + d.mc_version.source + ")" : "") : (d.mc_version && d.mc_version.bedrock ? "Bedrock " + d.mc_version.bedrock + (d.mc_version.tipo ? " · TIPO: " + d.mc_version.tipo : "") : "No detectada"))}
       ${fact("Duración / archivos", `${d.duration ?? "?"}s · ${(d.stats && d.stats.files_scanned) ?? "?"} archivos · v${d.version || "?"}`)}
-      ${fact("Administrador", platOf(d) === "mobile" ? "No aplica (móvil)" : (d.admin ? "✓ Sí" : "✗ No (escaneo parcial)"))}</dl></details></div>
-    </section>
-    <nav class="case-jumps" aria-label="Consultar el caso"><button class="btn" data-act="caseJump" data-section="0">Hallazgos</button><button class="btn" data-act="caseJump" data-section="10">Mouse y macros</button><button class="btn" data-act="caseJump" data-section="2">Minecraft</button><button class="btn" data-act="caseJump" data-section="1">Línea de tiempo</button></nav>
-    ${coverageHtml}
-    <section class="guide-next"><h3>${reds ? "Comprueba el indicio prioritario" : yellows ? "Aclara la primera alerta" : "Comprueba el alcance del escaneo"}</h3>
-    <p>${reds || yellows ? "Lee qué se detectó y dónde. Abre los pasos de comprobación y contrasta la evidencia con las reglas de la modalidad." : "Revisa las comprobaciones incompletas antes de cerrar el caso. Puedes consultar también los hallazgos informativos."}</p>
-    <button class="btn" data-act="guideFinding">${reds || yellows ? "Abrir primer hallazgo" : "Consultar hallazgos"}</button></section>
-    ${buildBrief(d)}
-    <details class="how" style="margin:0 0 14px"><summary>🔍 Explicación completa del veredicto</summary><div class="how-body">${vdCompact}</div></details>
-    <div class="actions" style="margin:-6px 0 16px"><button class="btn btn-gen" data-act="share">🎫 Preparar resumen para el ticket</button></div>
-    
+      ${fact("Administrador", platOf(d) === "mobile" ? "No aplica (móvil)" : (d.admin ? "✓ Sí" : "✗ No (escaneo parcial)"))}</dl></details></div></details>
     <details class="evidence-navigation"><summary>Más herramientas de revisión</summary><div class="tabs">
       <div class="tg"><span class="tg-l">Lo importante</span><div class="tg-b"><button class="tab-btn active" data-tab="0">🚨 Hallazgos</button><button class="tab-btn" data-tab="12">⏱️ Actividad</button><button class="tab-btn" data-tab="7">📸 Captura</button><button class="tab-btn" data-tab="13">🎥 Grabación</button></div></div>
       <div class="tg"><span class="tg-l">Evidencia</span><div class="tg-b"><button class="tab-btn" data-tab="1">🕒 Línea de tiempo</button><button class="tab-btn" data-tab="3">⚙️ Ejecutados</button><button class="tab-btn" data-tab="4">📂 Recientes</button><button class="tab-btn" data-tab="9">📄 Logs</button></div></div>
