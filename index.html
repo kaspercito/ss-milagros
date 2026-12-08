@@ -458,13 +458,19 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 @media(min-width:901px){.grid{grid-template-columns:minmax(275px,31%) minmax(0,1fr)}.list{max-height:65vh}}
 @media(max-width:650px){.desk-title{align-items:flex-start;flex-wrap:wrap;padding:22px 0 16px}.stats .stat{flex:1 1 40%}.desk-title h2{font-size:32px}#mainApp header .controls{gap:5px}.wrap{padding-inline:12px}}
 </style>
-</head>
+<style>
+.app-icon{display:inline-grid;place-items:center;flex:none;width:48px;height:48px;background:#211728;border:1px solid #654671;border-radius:12px}.app-icon img{display:block;object-fit:contain;image-rendering:pixelated}
+.identity-card{padding:18px clamp(14px,2vw,24px);background:linear-gradient(115deg,#38243f,#19151d 75%);border:1px solid #674b76;border-radius:14px;margin-bottom:12px}
+.identity-card h3{font-size:14px;letter-spacing:.02em;color:#dcc0ed}.identity-card .profile{border:none;margin:8px 0;padding:0}.case-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:14px;padding-top:14px;border-top:1px solid #523f5d}.case-facts dt{font-size:12px;color:#cfbfd6}.case-facts dd{margin:4px 0;font-weight:650;overflow-wrap:anywhere}
+.case-jumps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.case-jumps button{font-size:13px}
+.review-record{background:#211c27;border:1px solid var(--border);border-radius:10px;padding:14px;margin:14px 0}.review-record summary{font-weight:bold;cursor:pointer}.review-record textarea,.review-record select{width:100%;background:#17121b;color:var(--text);padding:9px;font:inherit;border:1px solid #654a76;border-radius:6px}.review-record label{display:block;margin:12px 0 4px}.review-record small{display:block;color:var(--muted);margin:8px 0}
+</style></head>
 <body>
 
 <!-- LOGIN -->
 <div class="login-screen" id="loginScreen">
   <form class="login-box" id="loginForm" autocomplete="off">
-    <h1><span class="brand-mark" aria-hidden="true"></span>SSHelper</h1>
+    <h1><span class="app-icon"><img src="heart.ico" width="38" height="38" alt=""></span>SSHelper</h1>
     <p class="subtitle">Conecta con el repositorio donde se guardan los escaneos</p>
     <label for="inRepo">Repositorio (dueño/nombre)</label>
     <input id="inRepo" type="text" value="kaspercito/ss-datos" spellcheck="false">
@@ -481,7 +487,7 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 <div class="wrap hidden" id="mainApp">
   <header>
     <div>
-      <h1><span class="brand-mark" aria-hidden="true"></span>SSHelper</h1>
+      <h1><span class="app-icon"><img src="heart.ico" width="38" height="38" alt=""></span>SSHelper</h1>
       <p class="sub">Gestor de escaneos Minecraft · <span id="repoLabel"></span></p>
     </div>
     <div class="controls">
@@ -1017,6 +1023,7 @@ function buildBrief(d) {
   </div>`;
 }
 
+function reviewKey(e) { return JSON.stringify(["ss.review",cfg?.repo || "", e.data.code || e.name,e.data.timestamp || e.name]); }
 function renderDetail() {
   _fl = "main";
   const box = $("detail");
@@ -1042,6 +1049,8 @@ function renderDetail() {
       </div>`;
     return;
   }
+  let review = {};
+  try { review = JSON.parse(store.get(reviewKey(e))) || {}; } catch {}
   const f = Array.isArray(d.findings) ? d.findings : [];
   const real = f.filter((x) => !x.probable_fp && x.level !== "info");
   const reds = real.filter((x) => x.level === "red").length;
@@ -1410,16 +1419,22 @@ function renderDetail() {
       </div>`;
   const isMob = platOf(d) === "mobile";
   box.innerHTML = `
-    <div class="profile">${headImg(mc.nick, true)}<div><div class="pname">${esc(mc.nick && mc.nick !== "?" ? mc.nick : (isMob ? "Sin nick (móvil)" : "?"))}</div>
-      <div class="psub">${esc(d.code || "")} · ${esc(PLATFORMS[platOf(d)].icon + " " + PLATFORMS[platOf(d)].label)} · ${esc(d.timestamp || "")} (${agoStr(e.ts)}${e.approx && e.ts ? " aprox." : ""})</div></div></div>
+    <section class="identity-card"><h3>Ficha del jugador</h3>
+      <div class="profile">${headImg(mc.nick,true)}<div class="pname">${esc(mc.nick && mc.nick !== "?" ? mc.nick : "Nick por confirmar")}</div></div>
+      <dl class="case-facts">${[["Código de revisión",d.code],["Plataforma",PLATFORMS[platOf(d)].label],["Fecha del escaneo",d.timestamp],["Versión del juego",d.mc_version?.game || d.mc_version?.bedrock]].map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value || "Sin registrar")}</dd></div>`).join("")}</dl>
+    </section>
+    <nav class="case-jumps" aria-label="Consultar el caso"><button class="btn" data-act="caseJump" data-section="0">Hallazgos</button><button class="btn" data-act="caseJump" data-section="10">Mouse y macros</button><button class="btn" data-act="caseJump" data-section="2">Minecraft</button><button class="btn" data-act="caseJump" data-section="1">Línea de tiempo</button></nav>
+    ${coverageHtml}
     <section class="guide-next"><h3>${reds ? "Comprueba el indicio prioritario" : yellows ? "Aclara la primera alerta" : "Comprueba el alcance del escaneo"}</h3>
     <p>${reds || yellows ? "Lee qué se detectó y dónde. Abre los pasos de comprobación y contrasta la evidencia con las reglas de la modalidad." : "Revisa las comprobaciones incompletas antes de cerrar el caso. Puedes consultar también los hallazgos informativos."}</p>
     <button class="btn" data-act="guideFinding">${reds || yellows ? "Abrir primer hallazgo" : "Consultar hallazgos"}</button></section>
     ${buildBrief(d)}
-    ${coverageHtml}
     <details class="how" style="margin:0 0 14px"><summary>🔍 Explicación completa del veredicto</summary><div class="how-body">${vdCompact}</div></details>
     <div class="actions" style="margin:-6px 0 16px"><button class="btn btn-gen" data-act="share">🎫 Compartir resultado (ticket)</button></div>
-    <details class="panel case-meta" id="pcPanel"><summary>Ficha del jugador y del equipo</summary>
+    <details class="review-record"><summary>Seguimiento del staff${review.note ? " · anotación guardada" : ""}</summary>
+    <label for="reviewState">Resultado de la comprobación</label><select id="reviewState">${["Pendiente de comprobar","Explicación legítima","Infracción confirmada","Resultado inconcluso"].map(x => `<option${x === review.state ? " selected" : ""}>${x}</option>`).join("")}</select>
+    <label for="reviewNote">Qué comprobaste</label><textarea id="reviewNote" rows="2" maxlength="1000" placeholder="Describe la señal, la regla y cómo la verificaste.">${esc(review.note || "")}</textarea><small>El seguimiento de este caso se guarda en este navegador.</small><button class="btn" data-act="saveReview">Guardar seguimiento</button><span role="status" id="reviewSaved"></span></details>
+    <details class="panel case-meta" id="pcPanel"><summary>Datos técnicos del equipo y de la sesión</summary>
     <div class="ig-group"><div class="ig-title">👤 El jugador</div><div class="info-grid">
       ${item("Código", (d.code || "?") + codeNote)}
       ${item("Plataforma", PLATFORMS[platOf(d)].icon + " " + PLATFORMS[platOf(d)].label)}
@@ -2114,6 +2129,22 @@ document.addEventListener("click", (ev) => {
     activeTab = t.dataset.tab; if (activeTab === "7") loadShot(); return;
   }
   switch (t.dataset.act) {
+    case "caseJump": {
+      document.querySelector('.tab-btn[data-tab="' + t.dataset.section + '"]').click();
+      const section = $("tab" + t.dataset.section);
+      section.tabIndex = -1; section.focus({preventScroll:true}); section.scrollIntoView({block:"start"});
+      break;
+    }
+    case "saveReview": {
+      const note = $("reviewNote").value.trim();
+      if (!note) { $("reviewSaved").textContent = " Escribe qué comprobaste."; $("reviewNote").focus(); break; }
+      try {
+        localStorage.setItem(reviewKey(current()), JSON.stringify({state:$("reviewState").value,note}));
+        $("reviewSaved").textContent = " Guardado en este navegador.";
+        t.closest("details").querySelector("summary").textContent = "Seguimiento del staff · anotación guardada";
+      } catch { $("reviewSaved").textContent = " El navegador no pudo guardar la anotación."; }
+      break;
+    }
     case "guideFinding": {
       document.querySelector('.tab-btn[data-tab="0"]').click();
       const search = $("fSearch");
