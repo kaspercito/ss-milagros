@@ -391,6 +391,15 @@ header .sub{margin-top:7px;color:var(--muted)}
 .tabs{background:#0c111d;border:1px solid var(--border);border-radius:14px;padding:12px}
 .coverage-card{border:1px solid #655034;background:#241d18;border-radius:12px;padding:14px 16px;margin-bottom:16px}
 .coverage-card summary{cursor:pointer;font-weight:700;color:#ffd289}
+.mouse-steps{margin:14px 0;padding:14px 16px;border:1px solid #463658;border-radius:14px;background:#17121f}
+.mouse-steps h3{margin:0;font-size:16px;color:#ede2ff}
+.mouse-steps p{color:#c7bbd5;font-size:13px;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+.mouse-steps details{border-top:1px solid #372b45}
+.mouse-steps summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;padding:10px 0;font-size:13px}
+.mouse-steps summary:before{content:"›";font-size:18px;color:#c6a1ff}
+.mouse-steps details[open] summary:before{transform:rotate(90deg)}
+.mouse-steps summary b{margin-left:auto;color:#ffd18e}
+.mouse-steps summary .match{color:#83e5c6}
 .coverage-card ul{margin:10px 0 0 20px}
 .coverage-card li+li{margin-top:5px}
 .download-link{display:inline-flex;align-items:center;text-decoration:none}
@@ -1043,8 +1052,8 @@ function buildBrief(d, level, sorted) {
   return `<section class="case-result result-${level}"><h3>${titles[level]}</h3>
     ${first ? `<strong>${esc(first.module)} · ${esc(first.title)}</strong>` : ""}
     <p>${instruction}</p>
-    ${metrics.length ? `<dl>${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>` : ""}
-    ${first ? '<button class="btn" data-act="guideFinding">Ver evidencia y pasos</button>' : ""}</section>`;
+    ${metrics.length ? `<details><summary style="cursor:pointer;margin:8px 0;color:#ceb7ef">Alcance del análisis de mods</summary><dl>${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></details>` : ""}
+    ${first && /clics|macro/i.test(first.module) && d.click_test && !d.click_test.skipped ? '<button class="btn" data-act="guideMouse">Ver prueba de botones</button>' : first ? '<button class="btn" data-act="guideFinding">Ver evidencia y pasos</button>' : ""}</section>`;
 }
 
 function reviewKey(e) { return JSON.stringify(["ss.review",cfg?.repo || "", e.data.code || e.name,e.data.timestamp || e.name]); }
@@ -1066,6 +1075,27 @@ function historyCard(d) {
     ${events.length > 2 ? `<details><summary>Ver ${events.length-2} ${events.length === 3 ? "registro más" : "registros más"}</summary><ol>${events.slice(2).map(row).join("")}</ol></details>` : ""}
     <p class="events-help"><b>Qué comprobar</b> · Compara la hora con la partida. La ejecución de una herramienta por sí sola no demuestra que se haya borrado un archivo.</p></section>`;
 }
+function mouseSteps(d, steps) {
+  if (!Array.isArray(steps) || !steps.length) return '<p>Sin prueba individual de botones. Si necesitas comprobar un lateral, repite la prueba guiada.</p>';
+  const rows = steps.filter(Boolean).map(b => {
+    const expected = {atras:"X1", adelante:"X2"}[b.id];
+    const prior = Array.isArray(b.previous_attempts) ? b.previous_attempts : [];
+    const attempts = [...prior, b];
+    const seen = Array.isArray(b.seen) ? b.seen : [];
+    const bursts = attempts.some(t => Math.max(t.left_burst || 0,t.left_after || 0) >= 2);
+    const valid = expected && seen.length === 1 && seen[0] === expected && (b.side_count ?? 1) === 1 && !b.injected && !b.right && !b.left_total;
+    const status = bursts ? "Revisar ráfaga" : b.skipped ? (expected ? "Sin comprobar" : "Sin más botones") :
+      b.feedback || (expected && !valid) ? "Repetir" : valid ? (prior.length ? "Coincide al repetir" : "Señal correcta") : "Sin confirmar";
+    const description = attempts.map((t,i) => {
+      const names = (Array.isArray(t.dev) ? t.dev : []).filter(z => /^[0-9a-f]{4}:[0-9a-f]{4}$/i.test(z.vp)).map(z => mouseName(d,z.vp));
+      const signals = (Array.isArray(t.seen) ? t.seen : []).join(", ") || "Sin señal especial";
+      return `<p><b>Intento ${i+1}</b> · ${esc(signals)} · Izquierdos seguidos: ${esc(t.left_burst ?? "—")}${t.injected ? " · Entrada de software" : ""}${names.length ? " · "+esc(names.join(", ")) : ""}${t.note ? " · "+esc(t.note) : ""}${t.feedback ? "<br>"+esc(t.feedback) : ""}</p>`;
+    }).join("");
+    return `<details><summary><span>${esc(b.label || b.id)}${expected ? " · "+expected : ""}</span><b class="${valid && !bursts && !b.skipped && !b.feedback ? "match" : ""}">${status}</b></summary>${description}</details>`;
+  });
+  return `<section class="mouse-steps"><h3>Prueba de botones</h3><p>Abre una fila para ver cada intento. Si hay dudas, pide una pulsación y que confirme con Enter. Deja el control remoto en pausa.</p>${rows.join("")}<p>Windows informa la señal. Dos botones pueden enviar la misma. Una ráfaga aislada requiere comprobación.</p></section>`;
+}
+
 function renderDetail() {
   _fl = "main";
   const box = $("detail");
@@ -1073,7 +1103,11 @@ function renderDetail() {
   $("caseActions").hidden = !e;
   _detailSig = e ? [e.key, e.sha || "", e.data && e.data.verdict, e.data && e.data.timestamp, e.live && e.live.status + e.live.step + (liveState(e) || {}).kind].join("|") : "";
   if (!e) { closeMobileDetail(); box.innerHTML = `<div class="empty"><div class="empty-icon">👈</div><p>Selecciona un escaneo para ver detalles</p></div>`; return; }
-  const d = e.data;
+  const d = {...e.data};
+  if (Array.isArray(d.findings)) d.findings = d.findings.map(f => {
+    const m = /^Dijo NO tener botón de (ATRÁS|ADELANTE), pero Windows registró (\d+)/i.exec(f.title || "");
+    return m ? {...f, title:`Paso ${m[1]} omitido. Windows registró ${m[2]} pulsaciones en la prueba anterior. Repite ese paso para comprobar la asignación.`} : f;
+  });
   const isBen = (f) => /lwjgl|natives|\.minecraft\\(versions|libraries|assets)/i.test(String(f || ""));
   if (e.kind === "pending") {
     box.innerHTML = `
@@ -1218,19 +1252,14 @@ function renderDetail() {
     ? `<div class="empty"><p>La prueba de clics se omitió: no hay datos del gancho de mouse.</p></div>`
     : hk
       ? `<div class="devgrid">
-          <div class="devc"><b>${hk.left_phys}</b><span>🖱️ clics FÍSICOS</span></div>
+          <div class="devc"><b>${hk.left_phys}</b><span>Clics sin marca de software</span></div>
           <div class="devc ${hookFlagsRed ? "warn" : ""}"><b>${hk.left_inj}</b><span>🤖 clics de PROGRAMA</span></div>
           <div class="devc"><b>${hk.side}</b><span>🔘 pulsaciones laterales</span></div>
           <div class="devc ${hkB.length >= 4 && Math.min(...hkB) >= 3 && Math.max(...hkB) - Math.min(...hkB) <= 1 ? "warn" : ""}"><b>${hkB.length ? esc(hkB.join(" · ")) : "—"}</b><span>clics izquierdos tras cada lateral</span></div>
         </div>
         ${Array.isArray(hk.dev) && hk.dev.length ? `<div class="section-title" style="margin-top:14px">🖱️ QUÉ MOUSE HIZO CADA CLIC</div>` + hk.dev.map((u) => `<div class="row usb">${/^[0-9A-F]{4}:[0-9A-F]{4}$/.test(u.vp) ? "<b>" + esc(mouseName(d, u.vp)) + "</b>" : "<b>" + (u.vp === "sin-asociar" ? "Sin asociar a ningún mouse" : esc(u.vp)) + "</b>"} · izq <b>${u.L}</b> · der <b>${u.R}</b> · rueda <b>${u.M}</b> · atrás <b>${u.X1}</b> · adelante <b>${u.X2}</b>${u.hw_clicks ? ` · <span class="badge red">${u.hw_clicks} en ráfaga de máquina</span>` : ""}${u.buttons ? ` <span class="kv">Windows ve ${u.buttons} botones</span>` : ""}</div>`).join("") : (hk.raw_ok === false ? `<div class="warnbox">No se pudo saber de qué mouse sale cada clic${hk.raw_error ? " (" + esc(hk.raw_error) + ")" : ""}.</div>` : "")}
-        ${Array.isArray(ck.buttons_test) && ck.buttons_test.length ? `<div class="section-title" style="margin-top:14px">🔘 PRUEBA GUIADA DE BOTONES</div>` + ck.buttons_test.map((b) => `<div class="row usb">${b.skipped ? "⚪" : (Math.max(b.left_burst || 0, b.left_after || 0) >= 3 ? "🔴" : "🟢")} <b>${esc(b.label)}</b> · ${b.skipped ? "dijo que NO lo tiene" : `Windows vio: ${(b.seen || []).length ? esc(b.seen.join(", ")) : "ningún botón especial"} · clics izq. seguidos: ${b.left_burst || 0}${b.note ? " · dónde: «" + esc(b.note) + "»" : ""}${(b.dev || []).filter((z) => /^[0-9A-F]{4}:[0-9A-F]{4}$/.test(z.vp)).length ? " · mouse: " + esc((b.dev || []).filter((z) => /^[0-9A-F]{4}:[0-9A-F]{4}$/.test(z.vp)).map((z) => mouseName(d, z.vp)).join(", ")) : ""}`}</div>`).join("") : ""}
-        <div class="row usb"><span class="kv">
-          📖 <b>Cómo leerlo:</b><br>
-          🤖 <b>Clics de PROGRAMA</b> (rojo) = el clic no vino del mouse: macro, autoclicker o alguien controlando el PC.<br>
-          🔘 <b>Tras cada lateral</b>: si siempre sale la misma cantidad (ej. 4 · 4 · 4 · 4), hay un macro atado a ese botón. Si salen números distintos, es uso normal.
-        </span></div>`
-      : `<div class="warnbox">⚠️ No hay datos del gancho de mouse: el escaneo es de una versión anterior a la v4.0, o Windows no dejó instalarlo.</div>`;
+        `
+      : `<div class="warnbox">Faltan los datos de la prueba cronometrada.</div>`;
 
   // ── v4.0: AnyDesk ──
   const ad = d.anydesk || null;
@@ -1298,9 +1327,9 @@ function renderDetail() {
     ["Prueba de clics", !ck || ck.skipped ? "🟡" : ckRed ? "🔴" : ckYel ? "🟡" : "🟢",
       !ck ? "No hay prueba de clics en este escaneo." : ck.skipped ? "Se omitió la prueba de clics." : ckRed ? "Hay clics que no vinieron del mouse físico o un patrón de macro." : ckYel ? "Hay señales para comprobar. El control remoto también puede generar clics." : "Sin alertas de clics en esta toma.",
       "Pide al jugador que repita la instrucción del scanner con el mouse que usó. Durante la prueba evita hacer clic a través de AnyDesk."],
-    ["Botones laterales", !hkR ? "⚪" : burstMacro ? "🔴" : hkR.side === 0 ? "🟡" : "🟢",
-      !hkR ? "Sin datos de botones laterales." : burstMacro ? "Cada botón lateral dispara siempre la misma ráfaga: macro atado al botón." : hkR.side === 0 ? "No se pulsaron los laterales." : "Laterales usados sin ráfagas repetidas.",
-      "Pulsa tú los laterales 10 veces con un clic después de cada uno; luego uno solo sin clic: si algo se activa, hay un bind."],
+    ["Botones laterales", !hkR ? "⚪" : burstMacro ? "🟡" : hkR.side === 0 ? "⚪" : "🟢",
+      !hkR ? "Sin datos de botones laterales." : burstMacro ? "Hay ráfagas similares tras varias pulsaciones. Repite el paso sin usar el clic izquierdo." : hkR.side === 0 ? "No se pulsaron los laterales." : "Laterales usados sin ráfagas repetidas.",
+      "Pide al jugador que pulse solo el lateral señalado una vez y confirme con Enter. Comprueba la asignación si se repite."],
     ["Mouses", nMouse > 1 ? "🟡" : "🟢", nMouse > 1 ? `${nMouse} mouses externos conectados.` : "Un solo mouse externo.",
       "Administrador de dispositivos → Ratones: confirma cuál usa y por qué tiene el otro."],
     ["Macros borrados", mf && (mf.indicators || []).length ? "🟡" : "🟢", mf && (mf.indicators || []).length ? "Rastros de macros borrados u ocultos." : "Sin rastros de macros borrados.",
@@ -1331,6 +1360,7 @@ function renderDetail() {
     </div>`;
   const sec = (title, lv, html) => `<details class="mod" ${lv === "🔴" || lv === "🟡" ? "open" : ""}><summary>${title} <span class="badge ${lv === "🔴" ? "red" : lv === "🟡" ? "yellow" : "info"}">${lv === "🔴" ? "grave" : lv === "🟡" ? "revisar" : "ok"}</span></summary><div class="mod-body">${html}</div></details>`;
   const macroTabHtml = `
+    ${ck && !ck.skipped ? mouseSteps(d, ck.buttons_test) : ""}
     ${resHtml}
     <div class="section-title" style="margin-top:14px">DETALLE</div>
     ${sec("🧪 Prueba de clics (30 s)", R[0][1], ckHtml)}
@@ -1444,7 +1474,7 @@ function renderDetail() {
   // ── Tarjeta compacta del veredicto (debajo de la etiqueta grande) ──
   const coverage = scanNotes(d);
   const coverageHtml = coverage.length
-    ? `<details class="coverage-card" open><summary>Escaneo incompleto · ${coverage.length} comprobaciones pendientes</summary><ul>${coverage.map(note => `<li>${esc(note)}</li>`).join("")}</ul></details>`
+    ? `<details class="coverage-card"><summary>Ver qué faltó comprobar (${coverage.length})</summary><ul>${coverage.map(note => `<li>${esc(note)}</li>`).join("")}</ul></details>`
     : "";
   const vdCompact = !vd
     ? `<div class="warnbox">⚠️ Este escaneo no trae explicación del veredicto (versión anterior a la v4.0).</div>`
@@ -2155,6 +2185,11 @@ document.addEventListener("click", (ev) => {
         $("reviewSaved").textContent = " Guardado en este navegador.";
         t.closest("details").querySelector("summary").textContent = "Mi anotación privada · anotación guardada";
       } catch { $("reviewSaved").textContent = " El navegador no pudo guardar la anotación."; }
+      break;
+    }
+    case "guideMouse": {
+      document.querySelector('.tab-btn[data-tab="10"]')?.click();
+      document.querySelector("#tab10 .mouse-steps, #tab10 > p")?.scrollIntoView({block:"center"});
       break;
     }
     case "guideFinding": {
