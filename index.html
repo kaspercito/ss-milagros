@@ -492,6 +492,15 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 @container(min-width:920px){.player-group dl{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @container(max-width:740px){.player-group{grid-template-columns:minmax(0,1fr);gap:7px;padding:10px 13px}.player-group h3 svg{width:14px;height:14px;padding:4px}}
 @container(max-width:480px){.player-group dl{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}#detail .player-dossier .case-heading{grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:11px 13px}.case-heading .head{grid-row:span 2}.case-heading .case-ref{grid-column:2;justify-self:start;margin:0;padding:0;border:0;background:none}}
+</style><style>
+.b-partial{background:#352843;color:#e8c8ff}
+.case-result{--signal:#c5a0fa;border:1px solid #42344e;border-inline-start:4px solid var(--signal);border-radius:12px;padding:16px 18px;margin-bottom:14px;background:#1c1722;overflow-wrap:anywhere}
+.result-red{--signal:#ff8998}.result-yellow{--signal:#ffcd80}.result-green{--signal:#83dbba}
+.case-result h3{font-size:17px;color:var(--signal)}.case-result strong{display:block;margin-top:7px;font-size:14px}
+.case-result p{color:#d2c6dc;font-size:13px;line-height:1.55;margin:5px 0}
+.case-result dl{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid #40334b;padding-top:10px;margin-top:12px}
+.case-result dt{font-size:12px;color:#bcafc8}.case-result dd{font-size:16px;margin:2px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
+.case-result button{margin-top:14px}
 </style></head>
 <body>
 
@@ -870,7 +879,7 @@ function dayLabel(ts) {
 }
 
 // ── LISTA ────────────────────────────────────────────────────────
-function entryLevel(e) { return e.kind === "pending" ? "pending" : (LEVELS.includes(e.data.verdict) ? e.data.verdict : "green"); }
+function entryLevel(e) { return e.kind === "pending" ? "pending" : reportLevel(e.data); }
 function matches(e, q) {
   if (!q) return true;
   const d = e.data;
@@ -883,7 +892,7 @@ function renderChips() {
   const count = (f) => entries.filter((e) => hit(e, f)).length;
   const defs = [["all", "Todos"], ["red", "Indicios fuertes"], ["yellow", "🟡 Sospechoso"], ["green", "Sin indicios"], ["pending", "⏳ Pendientes"],
     ["p:java", "☕ Java"], ["p:bedrock", "🧱 Bedrock"], ["p:mobile", "📱 Móvil"]];
-  $("stats").innerHTML = [["all", "Total", ""], ["red", "Indicios fuertes", "s-red"], ["yellow", "Sospechosos", "s-yellow"], ["green", "Sin indicios", "s-green"], ["pending", "Pendientes", "s-pending"]]
+  $("stats").innerHTML = [["all", "Total", ""], ["red", "Indicios fuertes", "s-red"], ["yellow", "Por revisar", "s-yellow"], ["partial", "Incompletos", "s-partial"], ["green", "Sin indicios", "s-green"], ["pending", "Pendientes", "s-pending"]]
     .map(([k, t, c]) => `<button type="button" class="stat ${c} ${filter === k ? "active" : ""}" data-f="${k}"><b>${count(k)}</b><span>${t}</span></button>`).join("");
   $("chips").innerHTML = defs.filter(([k]) => k.startsWith("p:")).map(([k, t]) => `<button class="chip ${filter === k ? "active" : ""}" data-f="${k}">${t} (${count(k)})</button>`).join("")
     + `<span class="stamp">${loading ? "Actualizando…" : lastLoad ? "Actualizado " + lastLoad.toLocaleTimeString() : ""}</span>`;
@@ -909,7 +918,7 @@ function renderList() {
     const nick = pend ? (d.label || "Esperando al jugador…") : (d.minecraft && d.minecraft.nick || "?");
     const av = pend ? `<span class="head ph">${PLATFORMS[platOf(d)].icon}</span>` : headImg(d.minecraft && d.minecraft.nick);
     const ls = pend ? liveState(e) : null;
-    const text = pend ? (ls ? ls.badge : "⏳ Pendiente") : lvl === "red" ? "Indicios fuertes" : lvl === "yellow" ? "🟡 Sospechoso" : "Sin indicios";
+    const text = pend ? (ls ? ls.badge : "⏳ Pendiente") : lvl === "red" ? "Indicios fuertes" : lvl === "yellow" ? "Por revisar" : lvl === "partial" ? "Incompleto" : "Sin indicios";
     const dv = !pend && Array.isArray(d.input_devices) ? d.input_devices.filter((x) => x.kind === "mouse" && x.bus !== "Integrado/otro").length : 0;
     const sw = !pend && Array.isArray(d.macro_software) ? d.macro_software.filter((x) => x.running) : [];
     const warnTags = (dv > 1 ? `<span class="badge b-yellow">🖱 ${dv} mouses</span>` : "") + (sw.length ? `<span class="badge b-yellow" title="${esc(sw.map((x) => x.name).join(", "))}">⚠ software macros</span>` : "");
@@ -994,61 +1003,48 @@ function devClicks(d, x) {
   if (raw && raw.buttons) parts.push(`Windows ve ${raw.buttons} botones${raw.buttons <= 5 ? " (izq, der, rueda, atrás, adelante): un botón «fire» u otro extra sale como clic izquierdo, por eso no aparece" : ""}`);
   return parts.length ? `<div class="kv" style="width:100%;margin-top:4px">🖱️ ${parts.join(" · ")}</div>` : "";
 }
-function buildBrief(d) {
-  const vd = d.veredicto || null;
-  const lvl = vd ? vd.nivel : (d.verdict || "green");
-  const col = lvl === "red" ? "#ff5c7a" : lvl === "yellow" ? "#ffc857" : "#5be3a6";
-  const ck = d.click_test && !d.click_test.skipped ? d.click_test : null;
-  const hk = ck && ck.hook ? ck.hook : null;
-  const fnd = (d.findings || []).filter((f) => !f.probable_fp && (f.level === "red" || f.level === "yellow"));
-  const hw = hk && Array.isArray(hk.hw_bursts) ? hk.hw_bursts : [];
-  const hwN = hw.reduce((a, b) => a + (b[0] || 0), 0);
-  const devs = hk && Array.isArray(hk.dev) ? hk.dev.filter((x) => /^[0-9A-F]{4}:[0-9A-F]{4}$/.test(x.vp)) : [];
-  const burstDev = devs.filter((x) => x.hw_clicks > 0).sort((a, b) => b.hw_clicks - a.hw_clicks)[0];
-  const redClick = !!(ck && (ck.flags || []).some((f) => f.level === "red" && /ráfaga|Fase 3|fire|clics izquierdos seguidos|IDÉNTICAS|lateral/i.test(f.text || "")));
-  const bt = (ck && ck.buttons_test) || [];
-  const note = bt.filter((b) => !b.skipped && (b.left_burst >= 3 || b.left_after >= 3) && b.note)[0];
-  const items = [];
-  if (redClick || hwN >= 12) {
-    items.push({ lvl: redClick ? "red" : "yellow",
-      t: `${burstDev ? mouseName(d, burstDev.vp) : "Un botón del mouse"} dispara clics solo`,
-      w: `${hwN ? "Ráfaga de " + hw.slice().sort((a, b) => b[0] - a[0])[0][0] + " clics, uno cada ~" + hw.slice().sort((a, b) => b[0] - a[0])[0][1] + " ms (una persona no es tan pareja)" : "Salieron ráfagas de clics sin pulsar el izquierdo"}. Es un botón «fire» o un macro del propio mouse.${note ? " Él dijo que ese botón estaba en «" + note.note + "»." : ""}${devs.length > 1 && burstDev ? " El otro mouse conectado no las generó." : ""}`,
-      todo: "Por AnyDesk/cámara, pídele que pulse ese botón y míralo disparar solo. En este servidor el botón «fire» está PROHIBIDO: si se confirma, se sanciona (no hay excepción)." });
+function scanNotes(d) {
+  const notes = Array.isArray(d.coverage_notes) ? d.coverage_notes.filter(x => typeof x === "string" && x.trim()) : [];
+  if (!LEVELS.includes(d.verdict)) notes.push("Falta un veredicto válido. Comprueba el informe original.");
+  if (!Array.isArray(d.findings)) notes.push("Falta el listado de hallazgos. Solicita el informe completo.");
+  const mods = d.mod_coverage;
+  if (mods && !notes.some(note => note.startsWith("Mods:"))) {
+    if (mods.directory_errors) notes.push("Hubo carpetas de mods que no se pudieron leer.");
+    if (mods.hash_required && mods.hashed < mods.discovered) notes.push("Quedan mods por verificar mediante SHA-256.");
   }
-  const skip = (id) => bt.some((b) => b.id === id && b.skipped);
-  const claim = [];
-  if (hk && skip("atras") && hk.x1 > 0) claim.push(`ATRÁS (${hk.x1} veces)`);
-  if (hk && skip("adelante") && hk.x2 > 0) claim.push(`ADELANTE (${hk.x2} veces)`);
-  if (claim.length) {
-    const sd = devs.filter((x) => x.X1 + x.X2 > 0).map((x) => mouseName(d, x.vp));
-    items.push({ lvl: "yellow", t: "Dijo que no tiene esos botones laterales, pero Windows los registró",
-      w: `Pulsaciones de ${claim.join(" y ")}${sd.length ? ", todas del " + sd.join(" / ") : ""}.`,
-      todo: "Pídele que te muestre todos los botones de ese mouse y qué hace cada uno." });
-  }
-  const big = devs.filter((x) => x.L >= 10);
-  if (big.length >= 2) items.push({ lvl: "yellow", t: "Usó DOS mouses distintos en la misma prueba",
-    w: big.map((x) => `${mouseName(d, x.vp)}: ${x.L} clics`).join(" · "), todo: "Pídele repetir la prueba con un solo mouse: el que usa para jugar." });
-  fnd.filter((f) => f.module === "Clics" && /NO se usó en la prueba/.test(f.title)).forEach((f) => items.push({ lvl: "yellow", t: f.title.replace(/^Mouse conectado que NO se usó en la prueba de clics:\s*/, "Tiene un mouse conectado que no probó: "),
-    w: "La prueba se hizo con el otro mouse; el macro puede estar en este.", todo: "Pídele clics rápidos por AnyDesk con ESE mouse." }));
-  fnd.filter((f) => f.module === "Clics" && /Raw Input|gancho/i.test(f.title + " " + (f.detail || ""))).forEach((f) => items.push({ lvl: "yellow", t: "El detector de clics pudo ser manipulado",
-    w: String(f.title).slice(0, 200), todo: "Repite la prueba en vivo y mira si los clics aparecen en pantalla." }));
-  const rest = fnd.filter((f) => f.module !== "Clics").sort((a, b) => (a.level === "red" ? 0 : 1) - (b.level === "red" ? 0 : 1));
-  rest.forEach((f) => items.push({ lvl: f.level, t: `${f.module}: ${f.title}`.slice(0, 160),
-    w: String(f.detail || "").split("\n")[0].slice(0, 190), todo: "Ábrelo en «Hallazgos» y toca «Cómo comprobarlo»." }));
-  items.sort((a, b) => (a.lvl === "red" ? 0 : 1) - (b.lvl === "red" ? 0 : 1));
-  const shown = items.slice(0, 3), more = items.length - shown.length;
-  const head = lvl === "red" ? "🔴 INDICIO FUERTE" : lvl === "yellow" ? "🟡 REVISAR" : "🟢 SIN INDICIOS";
-  const intro = lvl === "red" ? "Empieza por el hallazgo prioritario. Confirma su origen y su relación con la partida."
-    : lvl === "yellow" ? "Nada es concluyente. Revisa estos puntos y pregúntale." : "El escaneo no encontró señales. Un macro dentro del mouse puede no dejar rastro: haz tú la prueba de clics en vivo.";
-  return `<div class="panel" style="padding:16px 18px;margin:0 0 14px;border-left:5px solid ${col}">
-    <div style="font-size:17px;font-weight:800">${head}</div>
-    <div class="kv" style="font-size:13px;margin:2px 0 10px">${esc(intro)}</div>
-    ${shown.map((it, i) => `<div style="margin:10px 0;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04)">
-      <div style="font-weight:800;font-size:14px">${i + 1}. ${it.lvl === "red" ? "🔴" : "🟡"} ${esc(it.t)}</div>
-      <div class="kv" style="margin:4px 0;font-size:12.5px;line-height:1.55">${esc(it.w)}</div>
-      <div style="font-size:13px">👉 ${esc(it.todo)}</div></div>`).join("")}
-    ${more > 0 ? `<div class="kv" style="margin-top:6px">➕ ${more} aviso(s) menor(es) más: pestaña <b>Hallazgos</b> → «Lo importante».</div>` : ""}
-  </div>`;
+  return [...new Set(notes)];
+}
+
+function reportLevel(d) {
+  const findings = Array.isArray(d.findings) ? d.findings : [];
+  const has = level => findings.some(x => x && !x.probable_fp && x.level === level);
+  if (has("red") || d.verdict === "red" || d.veredicto?.nivel === "red") return "red";
+  if (has("yellow")) return "yellow";
+  if (scanNotes(d).length || d.veredicto?.titulo === "ESCANEO INCOMPLETO") return "partial";
+  return d.verdict === "yellow" || d.veredicto?.nivel === "yellow" ? "yellow" : "green";
+}
+
+function buildBrief(d, level, sorted) {
+  const first = sorted.find(x => !x.probable_fp && ["red", "yellow"].includes(x.level));
+  const stats = d.stats || {}, mods = d.mod_coverage;
+  const metrics = [];
+  if (Number.isInteger(stats.jars_inspected)) metrics.push(["JAR inspeccionados", stats.jars_inspected]);
+  if (Number.isInteger(stats.jars_deep)) metrics.push(["Análisis profundos iniciados", stats.jars_deep]);
+  if (Number.isInteger(mods?.discovered)) metrics.push(["Mods encontrados", mods.discovered]);
+  if (mods?.hash_required) metrics.push(["Huellas calculadas", (mods.hashed ?? 0) + " de " + mods.discovered]);
+  const titles = {red:"Indicios fuertes", yellow:"Requiere revisión", partial:"Revisión incompleta", green:"Sin indicios en lo revisado"};
+  let instruction = "Puedes consultar el detalle de las comprobaciones registradas.";
+  if (first) {
+    instruction = /clics|macros/i.test(first.module) ? "Comprueba qué botón se usó y la regla de la modalidad. En Skyblock puede permitirse el autoclick."
+      : /mods|archivos/i.test(first.module) ? "Compara el archivo y su versión con los mods permitidos. Comprueba si se usó durante la partida."
+      : "Contrasta el registro con la hora de la partida y la explicación del jugador.";
+  } else if (level === "partial") instruction = "Repite las comprobaciones pendientes antes de cerrar el caso.";
+  else if (level !== "green") instruction = "Consulta la explicación del scanner y comprueba el informe original.";
+  return `<section class="case-result result-${level}"><h3>${titles[level]}</h3>
+    ${first ? `<strong>${esc(first.module)} · ${esc(first.title)}</strong>` : ""}
+    <p>${instruction}</p>
+    ${metrics.length ? `<dl>${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>` : ""}
+    ${first ? '<button class="btn" data-act="guideFinding">Ver evidencia y pasos</button>' : ""}</section>`;
 }
 
 function reviewKey(e) { return JSON.stringify(["ss.review",cfg?.repo || "", e.data.code || e.name,e.data.timestamp || e.name]); }
@@ -1102,7 +1098,7 @@ function renderDetail() {
   const fps = f.filter((x) => x.probable_fp).length;
   const infos = f.filter((x) => x.level === "info" && !x.probable_fp).length;
   const lvl = entryLevel(e);
-  const vt = lvl === "red" ? "🔴 CHEATING" : lvl === "yellow" ? "🟡 SOSPECHOSO" : "🟢 LIMPIO";
+
   const pc = d.pc || {}, mc = d.minecraft || {};
   const item = (l, v, small) => `<div class="info-item"><div class="label">${l}</div><div class="value"${small ? ' style="font-size:11px"' : ""}>${esc(v)}</div></div>`;
   const fact = (label, value) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
@@ -1313,8 +1309,8 @@ function renderDetail() {
       hmReal.some((r) => r.red) ? "Archivos sospechosos en carpetas raras." : hmReal.length ? "Archivos en carpetas poco comunes." : "Sin carpetas sospechosas.",
       "Abre las carpetas del mapa de ocultamiento con 'Elementos ocultos' activado y mira qué hay."],
     ["Botón «fire»", !hkR ? "⚪" : fireHit ? "🔴" : "🟢",
-      !hkR ? "Sin datos de ráfagas." : fireHit ? `${hwTot} clics en ráfagas de máquina (~${hwTop ? hwTop[1] : "?"} ms entre clics): botón «fire» o macro del mouse. PROHIBIDO en el servidor.` : "Sin ráfagas de máquina.",
-      "Por AnyDesk pídele que pulse cada botón extra de su mouse y míralo: si uno dispara clics solo, es fire. Está prohibido: se sanciona."],
+      !hkR ? "Sin datos de ráfagas." : fireHit ? `${hwTot} clics en ráfagas de máquina (~${hwTop ? hwTop[1] : "?"} ms entre clics): repite la prueba para identificar el origen.` : "Sin ráfagas de máquina.",
+      "Pide una pulsación por botón y verifica la asignación del perfil activo antes de decidir."],
   ];
   const nRed = R.filter((r) => r[1] === "🔴").length, nYel = R.filter((r) => r[1] === "🟡").length;
   const otherReds = nRed ? 0 : reds;
@@ -1331,7 +1327,7 @@ function renderDetail() {
       ${bad.map((r) => `<div class="row usb" style="margin-top:8px">${r[1]} <b>${esc(r[0])}:</b> ${esc(r[2])}<br><span class="kv">👉 ${esc(r[3])}</span></div>`).join("")}
       ${otherReds ? `<div class="warnbox" style="margin-top:10px">🚨 Ojo: hay ${otherReds} prueba(s) grave(s) en la pestaña Hallazgos. Esta pestaña sola no es todo el caso.</div>` : ""}
       ${okNames.length ? `<div class="kv" style="margin-top:10px;font-size:12px">✅ Sin problema: ${esc(okNames.join(", "))}.</div>` : ""}
-      <div class="kv" style="margin-top:6px;font-size:12px">⚖️ Regla del servidor: botón «fire», macros y autoclickers están <b>PROHIBIDOS</b>. Este panel da los indicios; confírmalos en vivo y, si se confirman, se sanciona.</div>
+      <div class="kv" style="margin-top:6px;font-size:12px">Consulta la regla de la modalidad. En Skyblock puede permitirse el autoclick. Revisa por separado las demás automatizaciones.</div>
     </div>`;
   const sec = (title, lv, html) => `<details class="mod" ${lv === "🔴" || lv === "🟡" ? "open" : ""}><summary>${title} <span class="badge ${lv === "🔴" ? "red" : lv === "🟡" ? "yellow" : "info"}">${lv === "🔴" ? "grave" : lv === "🟡" ? "revisar" : "ok"}</span></summary><div class="mod-body">${html}</div></details>`;
   const macroTabHtml = `
@@ -1446,7 +1442,7 @@ function renderDetail() {
         : "Este escaneo se hizo sin captura (--no-shot) o no se pudo tomar la captura en el PC del jugador.")}</p></div>`;
 
   // ── Tarjeta compacta del veredicto (debajo de la etiqueta grande) ──
-  const coverage = Array.isArray(d.coverage_notes) ? d.coverage_notes.filter(note => typeof note === "string") : [];
+  const coverage = scanNotes(d);
   const coverageHtml = coverage.length
     ? `<details class="coverage-card" open><summary>Escaneo incompleto · ${coverage.length} comprobaciones pendientes</summary><ul>${coverage.map(note => `<li>${esc(note)}</li>`).join("")}</ul></details>`
     : "";
@@ -1482,13 +1478,11 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
       ${fact(isMob ? "Celular encendido desde" : "PC encendido desde", pc.boot_time ? `${pc.boot_time} (${pc.uptime || "?"})` : "?")}
       ${isMob ? "" : fact("SO personalizado", (pc.custom_os && pc.custom_os.length) ? pc.custom_os.join(", ") : "Estándar")}
       ${isMob ? "" : fact("Papelera", (d.system && d.system.recycle_bin) || "?")}</dl></section></div></section>
+    ${buildBrief(d, lvl, sorted)}
     ${historyCard(d)}
     <nav class="case-jumps" aria-label="Consultar el caso"><button class="btn" data-act="caseJump" data-section="0">Hallazgos</button><button class="btn" data-act="caseJump" data-section="10">Mouse y macros</button><button class="btn" data-act="caseJump" data-section="2">Minecraft</button><button class="btn" data-act="caseJump" data-section="1">Línea de tiempo</button></nav>
     ${coverageHtml}
-    <section class="guide-next"><h3>${reds ? "Comprueba el indicio prioritario" : yellows ? "Aclara la primera alerta" : "Comprueba el alcance del escaneo"}</h3>
-    <p>${reds || yellows ? "Lee qué se detectó y dónde. Abre los pasos de comprobación y contrasta la evidencia con las reglas de la modalidad." : "Revisa las comprobaciones incompletas antes de cerrar el caso. Puedes consultar también los hallazgos informativos."}</p>
-    <button class="btn" data-act="guideFinding">${reds || yellows ? "Abrir primer hallazgo" : "Consultar hallazgos"}</button></section>
-    ${buildBrief(d)}
+
     <details class="how" style="margin:0 0 14px"><summary>🔍 Explicación completa del veredicto</summary><div class="how-body">${vdCompact}</div></details>
     <div class="actions" style="margin:-6px 0 16px"><button class="btn btn-gen" data-act="share">🎫 Preparar resumen para el ticket</button></div>
     
@@ -1942,7 +1936,7 @@ function sanctionText(d) {
   const pc = d.pc || {}, mc = d.minecraft || {};
   const cut = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n) + "…" : t; };
   const L = [];
-  L.push(`REPORTE SS ${d.code || "?"} — ${d.verdict === "red" ? "CHEATING" : d.verdict === "yellow" ? "SOSPECHOSO" : "LIMPIO"}`);
+  L.push(`REPORTE SS ${d.code || "?"} — ${VERDICT_TXT[reportLevel(d)][0]}`);
   L.push(`Jugador (nick): ${mc.nick || "?"}${mc.alts && mc.alts.length ? " | Otras cuentas: " + mc.alts.join(", ") : ""}`);
   L.push(`Fecha del escaneo: ${d.timestamp || "?"} | PC: ${pc.hostname || "?"} / ${pc.user || "?"} | País: ${pc.country || "?"}`);
   L.push(`PC encendido desde: ${pc.boot_time || "?"} (${pc.uptime || "?"}) | Minecraft abierto desde: ${mc.start || "no estaba abierto"}`);
@@ -1979,7 +1973,7 @@ document.addEventListener("click", (ev) => {
 });
 
 // ── COMPARTIR RESULTADO (ticket): solo veredicto + motivos, sin datos del PC ──
-const VERDICT_TXT = { red: ["INDICIOS FUERTES", "🔴", "#ff5c7a"], yellow: ["REQUIERE REVISIÓN", "🟡", "#ffc857"], green: ["SIN INDICIOS", "🟢", "#3ddc97"] };
+const VERDICT_TXT = { partial: ["REVISIÓN INCOMPLETA", "◷", "#caa8ff"], red: ["INDICIOS FUERTES", "🔴", "#ff5c7a"], yellow: ["REQUIERE REVISIÓN", "🟡", "#ffc857"], green: ["SIN INDICIOS", "🟢", "#3ddc97"] };
 function redactTxt(t) {
   return String(t || "")
     .replace(/([A-Za-z]:\\Users\\)[^\\\/"'<>|]{1,30}/gi, "$1…")      // usuario de Windows en rutas
@@ -2026,7 +2020,7 @@ function shareModel() {
   const det = !!($("shDet") && $("shDet").checked);
   const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
   return {
-    verdict: VERDICT_TXT[lvl] || VERDICT_TXT.green, lvl,
+    verdict: VERDICT_TXT[lvl] || VERDICT_TXT.partial, lvl,
     nick: (d.minecraft && d.minecraft.nick) || "?", code: d.code || "?", date: d.timestamp || "",
     plat: PLATFORMS[platOf(d)].label, note: ($("shNote") ? $("shNote").value.trim() : ""),
     reasons: items.filter((x) => sel.has(x.i)).map((x) => ({ level: x.level, text: `${x.module ? x.module + ": " : ""}${x.title}`, detail: det ? cut(x.detail, 230) : "" })),
