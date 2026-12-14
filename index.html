@@ -537,7 +537,7 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
       <p class="sub">Gestor de escaneos Minecraft · <span id="repoLabel"></span></p>
     </div>
     <div class="controls">
-      <details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelper.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelper-linux">Oliver para Linux <small>Binario</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelper.apk">Oliver para Android <small>APK</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details>
+      <details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><span aria-disabled="true">Android · pendiente de publicación</span><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details>
       <button class="btn" id="btnGuide">Guía del staff</button>
       <button class="btn btn-red" id="btnLogout">Salir</button>
     </div>
@@ -609,8 +609,8 @@ async function copyText(text) {
 }
 // Plataformas: la 1.ª letra del código la indica (SS-Jxxx = Java, SS-Bxxx = Bedrock, SS-Mxxx = móvil)
 const PLATFORMS = {
-  java:    { label: "Java PC",    ch: "J", icon: "☕", tool: "Oliver (SSHelper.exe)" },
-  bedrock: { label: "Bedrock PC", ch: "B", icon: "🧱", tool: "Oliver (SSHelper.exe)" },
+  java:    { label: "Java PC",    ch: "J", icon: "☕", tool: "Oliver.exe" },
+  bedrock: { label: "Bedrock PC", ch: "B", icon: "🧱", tool: "Oliver.exe" },
   mobile:  { label: "Móvil",      ch: "M", icon: "📱", tool: "la app Oliver (APK)" },
 };
 const PLAT_BY_CHAR = { J: "java", B: "bedrock", M: "mobile" };
@@ -945,9 +945,9 @@ const current = () => entries.find((e) => e.key === selectedKey);
 
 function instructionsText(code, platform) {
   const pl = platform || PLAT_BY_CHAR[code.charAt(3)] || "java";
-  if (pl === "mobile") return `SS de Minecraft (móvil) — 1) Deja Minecraft ABIERTO en el celular (dentro de un mundo/servidor) y desactiva el ahorro de batería. 2) Instala y abre la app Oliver, escribe este código: ${code}. Si usas PojavLauncher, cuando la app lo pida elige la carpeta games/PojavLauncher. No desinstales apps ni borres archivos antes del escaneo.`;
+  if (pl === "mobile") return "La versión para Android está pendiente de publicación. No solicites la instalación de otra APK.";
   const ed = pl === "bedrock" ? "Minecraft Bedrock (Windows)" : "Minecraft Java";
-  return `SS de Minecraft (${PLATFORMS[pl].label}) — 1) Deja ${ed} ABIERTO (dentro de un mundo/servidor). 2) Abre Oliver (SSHelper.exe), acepta administrador y escribe este código: ${code}. No cierres programas ni borres archivos antes del escaneo.`;
+  return `SS de Minecraft (${PLATFORMS[pl].label}) — 1) Deja ${ed} ABIERTO (dentro de un mundo/servidor). 2) Abre Oliver.exe, acepta administrador y escribe este código: ${code}. No cierres programas ni borres archivos antes del escaneo.`;
 }
 
 function recCard(d, compact) {
@@ -1111,7 +1111,7 @@ function renderDetail() {
   const isBen = (f) => /lwjgl|natives|\.minecraft\\(versions|libraries|assets)/i.test(String(f || ""));
   if (e.kind === "pending") {
     box.innerHTML = `
-      <div class="pending-tools"><details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelper.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelper-linux">Oliver para Linux <small>Binario</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelper.apk">Oliver para Android <small>APK</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details></div>
+      <div class="pending-tools"><details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><span aria-disabled="true">Android · pendiente de publicación</span><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details></div>
       ${liveBlock(e)}
       <div class="bigcode">${esc(d.code)}</div>
       <div class="info-grid">
@@ -1299,7 +1299,7 @@ function renderDetail() {
          <div class="row usb">🔐 SHA-256 del .exe que corrió: <span class="kv">${esc(prog.sha256 || "no disponible")}</span></div>
          ${(() => { let off = ""; try { off = String(store.get("ss.officialSha", "") || "").trim().toLowerCase(); } catch (e) {}
            const mine = String(prog.sha256 || "").toLowerCase();
-           const st = !off ? `<span class="kv">⚪ Sin hash oficial guardado: pega abajo el SHA-256 de tu Oliver (SSHelper.exe) compilado.</span>`
+           const st = !off ? `<span class="kv">⚪ Sin hash oficial guardado: pega abajo el SHA-256 de tu Oliver.exe compilado.</span>`
              : mine === off ? `<b style="color:var(--ok,#2e9e5b)">✅ COINCIDE con tu .exe oficial</b>`
              : `<b style="color:#e5484d">🔴 NO COINCIDE: no es tu .exe oficial (modificado, otra versión o recompilado). No confíes en este reporte.</b>`;
            const fr = prog.frozen === false ? `<div class="warnbox">🔴 Se ejecutó desde el código fuente (.py), no desde el .exe: se puede editar para saltarse pasos.</div>` : "";
@@ -1468,7 +1468,7 @@ function renderDetail() {
        <div id="shotBox" class="empty"><p>Cargando captura…</p></div>`
     : `<div class="empty"><p>${shot && shot.error ? "No se pudo tomar la captura en el PC del jugador. Motivo: " + esc(shot.error)
         : shot ? "La captura se tomó pero no se pudo subir al repo" + (shot.upload_err ? " (" + esc(shot.upload_err) + ")" : "") + ". Revisa que el token tenga permiso de escritura."
-        : (parseFloat(d.version) < 3.3 ? `Este escaneo lo hizo Oliver v${esc(d.version || "?")}: la captura existe desde la v3.2. Recompila con build.bat y pásale al jugador el nuevo Oliver (SSHelper.exe).`
+        : (parseFloat(d.version) < 3.3 ? `Este escaneo lo hizo Oliver v${esc(d.version || "?")}: la captura existe desde la v3.2. Recompila con build.bat y pásale al jugador el nuevo Oliver.exe.`
         : "Este escaneo se hizo sin captura (--no-shot) o no se pudo tomar la captura en el PC del jugador.")}</p></div>`;
 
   // ── Tarjeta compacta del veredicto (debajo de la etiqueta grande) ──
@@ -1637,7 +1637,7 @@ function openGenerate() {
     <select id="genPlat" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;background:var(--panel2,#1d1d28);color:inherit;border:1px solid var(--border,#2b2b3a)">
       <option value="java">☕ Java Edition (PC)</option>
       <option value="bedrock">🧱 Bedrock Edition (Windows)</option>
-      <option value="mobile">📱 Móvil (Bedrock / PojavLauncher)</option>
+      <option value="mobile" disabled>📱 Android · pendiente de publicación</option>
     </select>
     <input id="genLabel" type="text" maxlength="60" placeholder="Nota opcional (ej: nick del jugador)" autocomplete="off">
     <div class="actions"><button class="btn-primary" id="genGo" style="width:auto;padding:11px 22px">Generar</button>
