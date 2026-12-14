@@ -2,8 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<link rel="icon" type="image/png" href="oliver.png">
-<link rel="apple-touch-icon" href="oliver.png">
+<link rel="icon" type="image/png" href="oliver.png?v=20">
+<link rel="apple-touch-icon" href="oliver.png?v=20">
 <title>Oliver | Panel de revisión</title>
 <meta name="theme-color" content="#050408">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -423,7 +423,8 @@ header .download-options{position:absolute;right:0;top:calc(100% + 6px);z-index:
 header{overflow:visible}
 header .controls{flex-wrap:wrap}
 @media(max-width:600px){header .download-options{position:static;margin-top:6px}.pending-tools{justify-content:flex-start}}
-.stats .stat{font:inherit;color:var(--text);text-align:left}.stats .stat.active{outline:2px solid var(--blue);outline-offset:-2px}.chips{align-items:center}.chips:before{content:"Plataforma";font-size:12px;color:var(--muted)}</style>
+.stats .stat{font:inherit;color:var(--text);text-align:left}.stats .stat.active{outline:2px solid var(--blue);outline-offset:-2px}.chips{align-items:center}.chips:before{content:"Plataforma";font-size:12px;color:var(--muted)}.review-item[hidden]{display:none}.review-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;color:#d3b6ff;font-size:13px}.review-nav b{margin-right:auto}.review-nav button{cursor:pointer;background:#2a2037;color:#f6f1ff;padding:6px 10px;border-radius:8px;border:1px solid #594074}.review-nav button:disabled{opacity:.45;cursor:default}.review-item p b{color:#eee4ff}.review-item code{white-space:normal;overflow-wrap:anywhere}.review-item .btn{margin-top:6px}
+</style>
 <style>
 /* Staff workspace */
 :root{color-scheme:dark;--bg:#0b090e;--panel:#151218;--panel2:#211b27;--border:#3a3042;--text:#f5f0f9;--muted:#b4a9bf;--blue:#c49afc;--purple:#b586ff}
@@ -516,7 +517,7 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 <!-- LOGIN -->
 <div class="login-screen" id="loginScreen">
   <form class="login-box" id="loginForm" autocomplete="off">
-    <h1><span class="app-icon"><img src="oliver.png" width="38" height="38" alt=""></span>Oliver</h1>
+    <h1><span class="app-icon"><img src="oliver.png?v=20" width="38" height="38" alt=""></span>Oliver</h1>
     <p class="subtitle">Conecta con el repositorio donde se guardan los escaneos</p>
     <label for="inRepo">Repositorio (dueño/nombre)</label>
     <input id="inRepo" type="text" value="kaspercito/ss-datos" spellcheck="false">
@@ -533,11 +534,11 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 <div class="wrap hidden" id="mainApp">
   <header>
     <div>
-      <h1><span class="app-icon"><img src="oliver.png" width="38" height="38" alt=""></span>Oliver</h1>
+      <h1><span class="app-icon"><img src="oliver.png?v=20" width="38" height="38" alt=""></span>Oliver</h1>
       <p class="sub">Gestor de escaneos Minecraft · <span id="repoLabel"></span></p>
     </div>
     <div class="controls">
-      <details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><span aria-disabled="true">Android · pendiente de publicación</span><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details>
+      <details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.apk">Oliver para Android <small>APK · Mods y registros</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details>
       <button class="btn" id="btnGuide">Guía del staff</button>
       <button class="btn btn-red" id="btnLogout">Salir</button>
     </div>
@@ -945,7 +946,7 @@ const current = () => entries.find((e) => e.key === selectedKey);
 
 function instructionsText(code, platform) {
   const pl = platform || PLAT_BY_CHAR[code.charAt(3)] || "java";
-  if (pl === "mobile") return "La versión para Android está pendiente de publicación. No solicites la instalación de otra APK.";
+  if (pl === "mobile") return `Oliver para Android · Código ${code}\n1. Abre Oliver y escribe el código y tu nick. El staff puede ayudarte.\n2. Si usas AnyDesk, recupera el control antes de aceptar. Elige la carpeta de tu partida (.minecraft, mods o logs) y pulsa Usar esta carpeta.\n3. Revisa el resumen. Si estás de acuerdo, pulsa Enviar al staff.\nLa revisión se limita a los archivos del juego seleccionados. Si Android no deja acceder o juegas Bedrock, avisa al staff.`;
   const ed = pl === "bedrock" ? "Minecraft Bedrock (Windows)" : "Minecraft Java";
   return `SS de Minecraft (${PLATFORMS[pl].label}) — 1) Deja ${ed} ABIERTO (dentro de un mundo/servidor). 2) Abre Oliver.exe, acepta administrador y escribe este código: ${code}. No cierres programas ni borres archivos antes del escaneo.`;
 }
@@ -1033,6 +1034,47 @@ function reportLevel(d) {
   return d.verdict === "yellow" || d.veredicto?.nivel === "yellow" ? "yellow" : "green";
 }
 
+function reviewAdvice(x) {
+  const source = String(x.module || ""), signal = source + " " + (x.title || "");
+  if (/pojav/i.test(source)) return ["En Android, confirma que el jugador seleccionó el perfil usado. Compara el nombre del JAR con el registro latest.log de esa partida.", "Una mención en el chat o un JAR en otra carpeta no demuestra uso. Contrasta con los eventos del servidor."];
+  if (/clics|macro|mouse|autoclick|g hub/i.test(signal)) return [
+    "Abre la prueba de botones. Pide una sola pulsación del botón marcado y confirma con Enter. Pausa el control remoto.",
+    "Comprueba si la ráfaga se repite en el mismo botón. Verifica la modalidad. El autoclick permitido en Skyblock no autoriza otras macros."];
+  if (/papelera|USN|borrad/i.test(source)) return [
+    "Revisa Actividad de archivos. Busca el mismo nombre y compara la hora con la partida.",
+    "Distingue un cambio de nombre de un borrado. Ninguno demuestra por sí solo que se ejecutara una trampa."];
+  if (/jar\b|mod[s ]|minecraft|launcher/i.test(signal)) return [
+    "Compara el mod y su versión con la lista permitida. En el perfil usado, abre logs y busca el nombre en latest.log.",
+    "Verifica que se cargó durante esa partida. Un archivo guardado en otra instalación no demuestra uso."];
+  if (/prefetch|ejecutados|procesos|archivos|recientes/i.test(source)) return [
+    "Abre la evidencia y compara el nombre, la ruta y la fecha con la hora de la partida. No ejecutes el archivo.",
+    "Distingue un programa descargado de uno que se abrió. Comprueba para qué sirve y si está prohibido."];
+  if (/USB|VPN|sistema|usuarios/i.test(source)) return [
+    "Compara la hora del registro con la sesión y pregunta al jugador qué dispositivo o ajuste usó.",
+    "Es información de contexto. Busca una señal independiente del juego antes de concluir."];
+  return ["Abre la evidencia y compara la hora y el jugador con el registro del servidor.",
+    "Confirma la regla de la modalidad. Si queda una duda técnica, solicita una segunda revisión antes de sancionar."];
+}
+
+function reviewCards(d, sorted) {
+  const list = sorted.filter(x=> !x.probable_fp && ["red","yellow"].includes(x.level));
+  if (!list.length) return "";
+  return '<div class="review-deck">' + list.map((x,i)=>{
+    const [check,limit]=reviewAdvice(x);
+    const path=typeof x.file?.path === "string" ? x.file.path : "";
+    const folder=/^[a-z]:\\[^\r\n"<>|*?%]+\\[^\\\r\n"<>|*?%]+$/i.test(path) ? path.slice(0,path.lastIndexOf("\\")+1) : "";
+    return `<article class="review-item" ${i?"hidden":""}>
+      <div class="review-nav"><b>${esc(x.module)} · ${i+1} de ${list.length}</b>
+      ${list.length>1?`<button data-act="rotateReview" data-dir="-1" ${i?"":"disabled"}>‹ Anterior</button><button data-act="rotateReview" data-dir="1" ${i===list.length-1?"disabled":""}>Siguiente ›</button>`:""}</div>
+      <strong tabindex="-1">${esc(x.title)}</strong>
+      ${folder?`<p><code>${esc(path)}</code></p><p>Con permiso del jugador, abre el Explorador con Windows + E. Pulsa Ctrl + L, pega la carpeta y presiona Enter.</p><button class="btn" data-act="copy" data-text="${esc(folder)}">Copiar carpeta</button>`:""}
+      <p><b>Qué comprobar</b> · ${esc(check)}</p><p><b>Antes de decidir</b> · ${esc(limit)}</p>
+      <button class="btn" data-act="guideFinding" data-index="${i}">Ver evidencia y pasos</button>
+      ${/clics|macro|mouse/i.test(x.module) && d.click_test && !d.click_test.skipped ? '<button class="btn" data-act="guideMouse">Ver prueba de botones</button>' : ""}
+    </article>`;
+  }).join("") + '</div>';
+}
+
 function buildBrief(d, level, sorted) {
   const first = sorted.find(x => !x.probable_fp && ["red", "yellow"].includes(x.level));
   const stats = d.stats || {}, mods = d.mod_coverage;
@@ -1042,18 +1084,12 @@ function buildBrief(d, level, sorted) {
   if (Number.isInteger(mods?.discovered)) metrics.push(["Mods encontrados", mods.discovered]);
   if (mods?.hash_required) metrics.push(["Huellas calculadas", (mods.hashed ?? 0) + " de " + mods.discovered]);
   const titles = {red:"Indicios fuertes", yellow:"Requiere revisión", partial:"Revisión incompleta", green:"Sin indicios en lo revisado"};
-  let instruction = "Puedes consultar el detalle de las comprobaciones registradas.";
-  if (first) {
-    instruction = /clics|macros/i.test(first.module) ? "Comprueba qué botón se usó y la regla de la modalidad. En Skyblock puede permitirse el autoclick."
-      : /mods|archivos/i.test(first.module) ? "Compara el archivo y su versión con los mods permitidos. Comprueba si se usó durante la partida."
-      : "Contrasta el registro con la hora de la partida y la explicación del jugador.";
-  } else if (level === "partial") instruction = "Repite las comprobaciones pendientes antes de cerrar el caso.";
-  else if (level !== "green") instruction = "Consulta la explicación del scanner y comprueba el informe original.";
+  const instruction = level==="green" ? "Sin alertas en las comprobaciones realizadas." : level==="partial" ? "Abre las comprobaciones pendientes para saber qué debes repetir." : "Falta la evidencia individual. Pide el informe completo antes de decidir.";
   return `<section class="case-result result-${level}"><h3>${titles[level]}</h3>
-    ${first ? `<strong>${esc(first.module)} · ${esc(first.title)}</strong>` : ""}
-    <p>${instruction}</p>
+    ${d.os_family==="android" && d.coverage_notes?.length ? '<p><b>Android · Revisión parcial</b> · Solo los archivos de la carpeta elegida. Comprueba el perfil y la hora con el servidor.</p>' : ""}
+    ${first ? reviewCards(d,sorted) : `<p>${instruction}</p>`}
     ${metrics.length ? `<details><summary style="cursor:pointer;margin:8px 0;color:#ceb7ef">Alcance del análisis de mods</summary><dl>${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></details>` : ""}
-    ${first && /clics|macro/i.test(first.module) && d.click_test && !d.click_test.skipped ? '<button class="btn" data-act="guideMouse">Ver prueba de botones</button>' : first ? '<button class="btn" data-act="guideFinding">Ver evidencia y pasos</button>' : ""}</section>`;
+    </section>`;
 }
 
 function reviewKey(e) { return JSON.stringify(["ss.review",cfg?.repo || "", e.data.code || e.name,e.data.timestamp || e.name]); }
@@ -1111,7 +1147,7 @@ function renderDetail() {
   const isBen = (f) => /lwjgl|natives|\.minecraft\\(versions|libraries|assets)/i.test(String(f || ""));
   if (e.kind === "pending") {
     box.innerHTML = `
-      <div class="pending-tools"><details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><span aria-disabled="true">Android · pendiente de publicación</span><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details></div>
+      <div class="pending-tools"><details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.apk">Oliver para Android <small>APK · Mods y registros</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details></div>
       ${liveBlock(e)}
       <div class="bigcode">${esc(d.code)}</div>
       <div class="info-grid">
@@ -1142,6 +1178,7 @@ function renderDetail() {
   const kindOf = (x) => (x.probable_fp ? "fp" : (["red", "yellow", "info"].includes(x.level) ? x.level : "info"));
   const kindLabel = { red: "GRAVE", yellow: "ALERTA", info: "INFO", fp: "POSIBLE FP" };
   const sorted = [...f].sort((a, b) => (a.probable_fp ? 1 : 0) - (b.probable_fp ? 1 : 0) || (order[a.level] ?? 3) - (order[b.level] ?? 3));
+  const guideIndex = new Map(sorted.filter(x=>!x.probable_fp && ["red","yellow"].includes(x.level)).map((x,i)=>[x,i]));
   const keyEvid = real.filter((x) => x.level === "red");
   const evHtml = keyEvid.length
     ? `<div class="evidence"><div class="ev-head"><b>🚨 HALLAZGOS PRIORITARIOS (${keyEvid.length})</b>
@@ -1161,7 +1198,7 @@ function renderDetail() {
           ${rr ? `<span class="badge red">${rr} grave(s)</span>` : ""}${yy ? `<span class="badge yellow">${yy} alerta(s)</span>` : ""}
           <span class="badge info">${arr.length} total</span></summary><div class="mod-body">` +
           arr.map((x) => { const k = kindOf(x);
-            return `<div class="finding ${k}" data-kind="${k}" data-q="${esc((x.module + " " + x.title + " " + (x.detail || "")).toLowerCase())}">
+            return `<div class="finding ${k}" data-review-index="${guideIndex.get(x) ?? -1}" data-kind="${k}" data-q="${esc((x.module + " " + x.title + " " + (x.detail || "")).toLowerCase())}">
               <button class="copy1" data-act="copyFinding" data-text="${esc(`[${x.module}] ${x.title}\\n${x.detail || ""}`)}">copiar</button>
               <div class="finding-title"><span class="badge ${k}">${kindLabel[k]}</span> ${esc(x.title)}</div>
               <div class="finding-detail">${esc(x.detail || "-")}</div>${howHtml(x)}</div>`; }).join("") + `</div></details>`;
@@ -1637,7 +1674,7 @@ function openGenerate() {
     <select id="genPlat" style="width:100%;padding:10px;margin-bottom:10px;border-radius:8px;background:var(--panel2,#1d1d28);color:inherit;border:1px solid var(--border,#2b2b3a)">
       <option value="java">☕ Java Edition (PC)</option>
       <option value="bedrock">🧱 Bedrock Edition (Windows)</option>
-      <option value="mobile" disabled>📱 Android · pendiente de publicación</option>
+      <option value="mobile">📱 Android · Mods y registros de Minecraft Java</option>
     </select>
     <input id="genLabel" type="text" maxlength="60" placeholder="Nota opcional (ej: nick del jugador)" autocomplete="off">
     <div class="actions"><button class="btn-primary" id="genGo" style="width:auto;padding:11px 22px">Generar</button>
@@ -1849,7 +1886,7 @@ const GUIDES = {
       "📋 Lee la lista de señales combinadas: cuenta cuántas distintas hay.",
       "🗑 Mira la Papelera, Descargas y 'Programas instalados' ordenados por fecha: ¿falta algo reciente?",
       "🕒 Si PC se encendió hace poco y todo está vacío, pregunta por qué reinició/limpió justo antes.",
-      "🗣 Un jugador limpio no tiene problema en explicar qué hizo."] },
+      "Pregunta qué ocurrió. Una respuesta confusa no demuestra que se haya hecho trampa."] },
   masq: { t: "🎭 Cheat con nombre prestado (Spotify, Discord, svchost…)", intro: "Es como un ladrón con uniforme de repartidor: usa el nombre de algo conocido para pasar desapercibido. Lo que no puede copiar es la firma digital.",
     steps: [
       "✍️ Clic derecho al archivo → Propiedades → Firmas digitales. Spotify real dice 'Spotify AB', Discord real 'Discord Inc.'. Sin pestaña de firmas o con otro nombre = es un disfraz.",
@@ -1970,14 +2007,14 @@ function sanctionText(d) {
   L.push(`Jugador (nick): ${mc.nick || "?"}${mc.alts && mc.alts.length ? " | Otras cuentas: " + mc.alts.join(", ") : ""}`);
   L.push(`Fecha del escaneo: ${d.timestamp || "?"} | PC: ${pc.hostname || "?"} / ${pc.user || "?"} | País: ${pc.country || "?"}`);
   L.push(`PC encendido desde: ${pc.boot_time || "?"} (${pc.uptime || "?"}) | Minecraft abierto desde: ${mc.start || "no estaba abierto"}`);
-  L.push(`Administrador: ${d.admin ? "sí" : "NO (escaneo parcial)"}`);
+  L.push(platOf(d)==="mobile" ? "Android · Comprueba el alcance de la revisión en el informe." : `Administrador: ${d.admin ? "sí" : "NO (escaneo parcial)"}`);
   L.push("");
-  if (reds.length) { L.push(`PRUEBAS GRAVES (${reds.length}):`); reds.forEach((x, i) => L.push(`${i + 1}. [${x.module}] ${x.title}\n   ${cut(x.detail, 350)}`)); L.push(""); }
+  if (reds.length) { L.push(`INDICIOS DE PRIORIDAD ALTA (${reds.length}):`); reds.forEach((x, i) => L.push(`${i + 1}. [${x.module}] ${x.title}\n   ${cut(x.detail, 350)}`)); L.push(""); }
   if (yel.length) { L.push(`ALERTAS A REVISAR (${yel.length}):`); yel.slice(0, 15).forEach((x, i) => L.push(`${i + 1}. [${x.module}] ${x.title}`)); if (yel.length > 15) L.push(`… y ${yel.length - 15} más`); L.push(""); }
   (Array.isArray(d.herramientas) ? d.herramientas.filter((h) => h.nivel !== "info") : []).forEach((h) => {
     L.push(`Herramienta: ${h.n} (${h.tipo}) — ${h.abierto ? "ABIERTA al escanear" : "cerrada"}${h.ultima ? " · última vez " + h.ultima : ""}${h.vs_staff ? " · " + h.vs_staff.replace("🚨 ", "") : ""}`);
   });
-  L.push("Nota: las detecciones por firmas son indicios; confirmar tú por AnyDesk antes de sancionar.");
+  L.push("Confirma el uso en la partida y la regla aplicable antes de sancionar.");
   return L.join("\n");
 }
 function applyFindingFilter() {
@@ -2192,6 +2229,12 @@ document.addEventListener("click", (ev) => {
       document.querySelector("#tab10 .mouse-steps, #tab10 > p")?.scrollIntoView({block:"center"});
       break;
     }
+    case "rotateReview": {
+      const item = t.closest(".review-item");
+      const next = t.dataset.dir==="1" ? item.nextElementSibling : item.previousElementSibling;
+      if(next){item.hidden=true;next.hidden=false;next.querySelector("strong").focus({preventScroll:true});}
+      break;
+    }
     case "guideFinding": {
       document.querySelector('.tab-btn[data-tab="0"]').click();
       const search = $("fSearch");
@@ -2199,7 +2242,7 @@ document.addEventListener("click", (ev) => {
       _fl = current().data.findings?.some(x => !x.probable_fp && ["red","yellow"].includes(x.level)) ? "main" : "all";
       document.querySelector('#tab0 [data-fl="' + _fl + '"]')?.click();
       applyFindingFilter();
-      const first = document.querySelector("#tab0 .finding.red, #tab0 .finding.yellow") || document.querySelector("#tab0 .finding");
+      const first = document.querySelector(`#tab0 .finding[data-review-index="${Number(t.dataset.index || 0)}"]`);
       if (first) {
         first.closest("details.mod").open = true;
         const guide = first.querySelector("details.how");
