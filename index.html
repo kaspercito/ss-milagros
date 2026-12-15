@@ -406,7 +406,6 @@ header .sub{margin-top:7px;color:var(--muted)}
 :focus-visible{outline:2px solid #a9bdff;outline-offset:3px}
 @media(max-width:900px){.wrap{padding:18px}.grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){header{flex-wrap:wrap}.toolbar>*{flex-grow:1}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.evidence-navigation{margin:0 0 16px}.evidence-navigation>summary{cursor:pointer;padding:10px 14px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-weight:650}.evidence-navigation .tabs{margin-top:8px}
 .quick-download{position:relative}
 .quick-download>summary{list-style:none;cursor:pointer;border:1px solid #34435c;border-radius:9px;padding:10px 14px;background:#1a2639;font-weight:700;color:#ebf3ff}
 .quick-download>summary::-webkit-details-marker{display:none}
@@ -424,6 +423,18 @@ header{overflow:visible}
 header .controls{flex-wrap:wrap}
 @media(max-width:600px){header .download-options{position:static;margin-top:6px}.pending-tools{justify-content:flex-start}}
 .stats .stat{font:inherit;color:var(--text);text-align:left}.stats .stat.active{outline:2px solid var(--blue);outline-offset:-2px}.chips{align-items:center}.chips:before{content:"Plataforma";font-size:12px;color:var(--muted)}.review-item[hidden]{display:none}.review-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;color:#d3b6ff;font-size:13px}.review-nav b{margin-right:auto}.review-nav button{cursor:pointer;background:#2a2037;color:#f6f1ff;padding:6px 10px;border-radius:8px;border:1px solid #594074}.review-nav button:disabled{opacity:.45;cursor:default}.review-item p b{color:#eee4ff}.review-item code{white-space:normal;overflow-wrap:anywhere}.review-item .btn{margin-top:6px}
+.review-tools{container-type:inline-size;background:#16111e;border:1px solid #44334f;border-radius:14px;padding:15px;margin:0 0 16px}
+.review-tools h3{font-size:16px;color:#f8f2ff;margin:0 0 12px}
+.tool-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tool-groups h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#cfa8fc;margin:0 0 6px 6px}
+.review-tools .tab-btn{display:flex;width:100%;align-items:center;gap:9px;padding:7px 6px;text-align:left;white-space:normal;line-height:1.3;overflow-wrap:anywhere;font-size:13px;color:#e6dcec;border:1px solid transparent;background:transparent;box-shadow:none;cursor:pointer}
+.review-tools svg{width:17px;height:17px;color:#c59bee;flex:none}
+.review-tools .tab-btn:hover{background:#2c2138}
+.review-tools .tab-btn.active{background:#40295b;color:#fff;border-color:#9563c5}
+.review-tools button:focus-visible{outline:2px solid #dfbeff;outline-offset:1px}
+.review-tools #toolTip{border-top:1px solid #40334d;color:#decee9;font-size:13px;line-height:1.5;margin:12px 0 0;padding:10px 4px 0}
+@container (max-width:630px){.tool-groups{grid-template-columns:1fr;gap:12px}.tool-groups section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tool-groups h4{grid-column:1/-1}.review-tools .tab-btn{font-size:12px;gap:6px}}
+@container (max-width:275px){.tool-groups section{grid-template-columns:1fr}}
 </style>
 <style>
 /* Staff workspace */
@@ -463,7 +474,7 @@ header h1,.login-box h1{display:flex;align-items:center;gap:11px;color:var(--tex
 .guide-next h3,.guide-panel h3{font-size:18px;color:#f2e4ff;margin-bottom:6px}
 .guide-next p,.guide-panel p{line-height:1.6;color:#d4c7dd}.guide-next button{margin-top:12px}
 details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:pointer;font-weight:650}
-.tabs,.info-item,.evidence-navigation>summary{background:var(--panel2);border-color:var(--border)}
+.tabs,.info-item{background:var(--panel2);border-color:var(--border)}
 :focus-visible{outline:2px solid #e2c6ff!important;outline-offset:3px}
 @media(min-width:901px){.grid{grid-template-columns:minmax(275px,31%) minmax(0,1fr)}.list{max-height:65vh}}
 @media(max-width:650px){.desk-title{align-items:flex-start;flex-wrap:wrap;padding:22px 0 16px}.stats .stat{flex:1 1 40%}.desk-title h2{font-size:32px}#mainApp header .controls{gap:5px}.wrap{padding-inline:12px}}
@@ -472,7 +483,6 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 .app-icon{display:inline-grid;place-items:center;flex:none;width:48px;height:48px;background:#211728;border:1px solid #654671;border-radius:12px}.app-icon img{display:block;object-fit:contain;image-rendering:auto}
 .identity-card{padding:18px clamp(14px,2vw,24px);background:linear-gradient(115deg,#38243f,#19151d 75%);border:1px solid #674b76;border-radius:14px;margin-bottom:12px}
 .identity-card h3{font-size:14px;letter-spacing:.02em;color:#dcc0ed}.identity-card .profile{border:none;margin:8px 0;padding:0}.case-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:14px;padding-top:14px;border-top:1px solid #523f5d}.case-facts dt{font-size:12px;color:#cfbfd6}.case-facts dd{margin:4px 0;font-weight:650;overflow-wrap:anywhere}
-.case-jumps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.case-jumps button{font-size:13px}
 .review-record{background:#211c27;border:1px solid var(--border);border-radius:10px;padding:14px;margin:14px 0}.review-record summary{font-weight:bold;cursor:pointer}.review-record textarea,.review-record select{width:100%;background:#17121b;color:var(--text);padding:9px;font:inherit;border:1px solid #654a76;border-radius:6px}.review-record label{display:block;margin:12px 0 4px}.review-record small{display:block;color:var(--muted);margin:8px 0}
 </style><style>
 .sheet-parts{margin-top:18px;border-top:1px solid #56425f}
@@ -511,6 +521,11 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
 .case-result dl{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid #40334b;padding-top:10px;margin-top:12px}
 .case-result dt{font-size:12px;color:#bcafc8}.case-result dd{font-size:16px;margin:2px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
 .case-result button{margin-top:14px}
+.download-options>b{font-size:12px;color:#d7bcfa;padding:7px 10px}.download-options small{color:#d2b1fe}
+.download-options{min-width:min(258px, 100%);width:max-content;max-width:100%}
+header .download-options{max-width:min(310px,85vw);min-width:min(258px,85vw)}
+.review-tools .tab-btn.active{border-color:#a881d7;background:#40295b}
+.review-tools .tab-btn[aria-pressed=true] svg{color:#f1e2ff}
 </style></head>
 <body>
 
@@ -538,7 +553,7 @@ details.case-meta{margin:14px 0;padding:12px 16px}.case-meta>summary{cursor:poin
       <p class="sub">Gestor de escaneos Minecraft · <span id="repoLabel"></span></p>
     </div>
     <div class="controls">
-      <details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.apk">Oliver para Android <small>APK · Mods y registros</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details>
+      <details class="quick-download"><summary>Descargas</summary><div class="download-options" id="downloadOptions"><b>Última versión de Oliver</b><a rel="noopener noreferrer" href="https://github.com/kaspercito/ss-descargas/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a rel="noopener noreferrer" href="https://github.com/kaspercito/ss-descargas/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><a rel="noopener noreferrer" href="https://github.com/kaspercito/ss-descargas/releases/latest/download/Oliver.apk">Oliver para Android <small>APK</small></a><a rel="noopener noreferrer" href="https://github.com/kaspercito/ss-descargas/releases/latest/download/Oliver.jar">Oliver para el servidor <small>JAR</small></a></div></details>
       <button class="btn" id="btnGuide">Guía del staff</button>
       <button class="btn btn-red" id="btnLogout">Salir</button>
     </div>
@@ -1132,6 +1147,15 @@ function mouseSteps(d, steps) {
   return `<section class="mouse-steps"><h3>Prueba de botones</h3><p>Abre una fila para ver cada intento. Si hay dudas, pide una pulsación y que confirme con Enter. Deja el control remoto en pausa.</p>${rows.join("")}<p>Windows informa la señal. Dos botones pueden enviar la misma. Una ráfaga aislada requiere comprobación.</p></section>`;
 }
 
+function updateToolHint() {
+  const hint = $("toolTip");
+  document.querySelectorAll(".review-tools .tab-btn").forEach(button => {
+    const active = button.dataset.tab === activeTab;
+    button.setAttribute("aria-pressed", String(active));
+    if (active && hint) hint.textContent = button.dataset.help;
+  });
+}
+
 function renderDetail() {
   _fl = "main";
   const box = $("detail");
@@ -1147,7 +1171,7 @@ function renderDetail() {
   const isBen = (f) => /lwjgl|natives|\.minecraft\\(versions|libraries|assets)/i.test(String(f || ""));
   if (e.kind === "pending") {
     box.innerHTML = `
-      <div class="pending-tools"><details class="quick-download"><summary>Descargas</summary><div class="download-options"><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/Oliver.apk">Oliver para Android <small>APK · Mods y registros</small></a><a href="https://github.com/kaspercito/ss-core/releases/latest/download/SSHelperEvidence.jar">Plugin Minecraft <small>JAR</small></a></div></details></div>
+      <div class="pending-tools"><details class="quick-download"><summary>Descargas</summary><div class="download-options">${$("downloadOptions").innerHTML}</div></details></div>
       ${liveBlock(e)}
       <div class="bigcode">${esc(d.code)}</div>
       <div class="info-grid">
@@ -1546,21 +1570,31 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
       ${isMob ? "" : fact("SO personalizado", (pc.custom_os && pc.custom_os.length) ? pc.custom_os.join(", ") : "Estándar")}
       ${isMob ? "" : fact("Papelera", (d.system && d.system.recycle_bin) || "?")}</dl></section></div></section>
     ${buildBrief(d, lvl, sorted)}
-    ${historyCard(d)}
-    <nav class="case-jumps" aria-label="Consultar el caso"><button class="btn" data-act="caseJump" data-section="0">Hallazgos</button><button class="btn" data-act="caseJump" data-section="10">Mouse y macros</button><button class="btn" data-act="caseJump" data-section="2">Minecraft</button><button class="btn" data-act="caseJump" data-section="1">Línea de tiempo</button></nav>
     ${coverageHtml}
 
     <details class="how" style="margin:0 0 14px"><summary>🔍 Explicación completa del veredicto</summary><div class="how-body">${vdCompact}</div></details>
     <div class="actions" style="margin:-6px 0 16px"><button class="btn btn-gen" data-act="share">🎫 Preparar resumen para el ticket</button></div>
     
-    <details class="evidence-navigation"><summary>Más herramientas de revisión</summary><div class="tabs">
-      <div class="tg"><span class="tg-l">Lo importante</span><div class="tg-b"><button class="tab-btn active" data-tab="0">🚨 Hallazgos</button><button class="tab-btn" data-tab="12">⏱️ Actividad</button><button class="tab-btn" data-tab="7">📸 Captura</button><button class="tab-btn" data-tab="13">🎥 Grabación</button></div></div>
-      <div class="tg"><span class="tg-l">Evidencia</span><div class="tg-b"><button class="tab-btn" data-tab="1">🕒 Línea de tiempo</button><button class="tab-btn" data-tab="3">⚙️ Ejecutados</button><button class="tab-btn" data-tab="4">📂 Recientes</button><button class="tab-btn" data-tab="9">📄 Logs</button></div></div>
-      <div class="tg"><span class="tg-l">Equipo y juego</span><div class="tg-b"><button class="tab-btn" data-tab="2">⛏️ Minecraft</button><button class="tab-btn" data-tab="8">👤 Cuentas</button><button class="tab-btn" data-tab="5">🔌 USB</button><button class="tab-btn" data-tab="10">🖱️ Macros</button></div></div>
-      <div class="tg"><span class="tg-l">Programa</span><div class="tg-b"><button class="tab-btn" data-tab="11">🖥️ AnyDesk y programa</button><button class="tab-btn" data-tab="6">🧾 JSON</button></div></div>
-    </div>
-    </details>
+    <nav class="review-tools" aria-label="Herramientas de revisión">
+      <h3>Herramientas de revisión</h3>
+      <div class="tool-groups"><section><h4>Juego y jugador</h4><button type="button" class="tab-btn active" data-tab="0" aria-pressed="true" aria-controls="tab0" data-help="Empieza por las alertas. Abre cada evidencia y comprueba la regla de la modalidad."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6M10 7v3m0 3h.01"/></svg>Hallazgos</button>
+<button type="button" class="tab-btn" data-tab="10" aria-pressed="false" aria-controls="tab10" data-help="Compara los intentos. Una ráfaga aislada necesita confirmación."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a7 7 0 0 1 14 0v5a7 7 0 0 1-14 0zM12 3v8M5 11h14"/></svg>Mouse y macros</button>
+<button type="button" class="tab-btn" data-tab="2" aria-pressed="false" aria-controls="tab2" data-help="Verifica la versión, el perfil y los mods que se cargaron durante la partida."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>Minecraft</button>
+<button type="button" class="tab-btn" data-tab="8" aria-pressed="false" aria-controls="tab8" data-help="Contrasta el nick del informe con el jugador conectado al servidor."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg>Cuentas</button>
+<button type="button" class="tab-btn" data-tab="5" aria-pressed="false" aria-controls="tab5" data-help="Comprueba las horas de conexión. Un periférico adicional por sí solo no demuestra uso de macros."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V3m-3 3 3-3 3 3M12 17l-6-5V9m6 5 6-5V7"/></svg>Dispositivos USB</button></section>
+<section><h4>Actividad y archivos</h4><button type="button" class="tab-btn" data-tab="1" aria-pressed="false" aria-controls="tab1" data-help="Compara las horas de los eventos con el inicio y el fin de la partida."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2"/></svg>Línea de tiempo</button>
+<button type="button" class="tab-btn" data-tab="12" aria-pressed="false" aria-controls="tab12" data-help="Busca cambios cerca de la revisión y confirma qué ocurrió antes de sacar conclusiones."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Actividad</button>
+<button type="button" class="tab-btn" data-tab="3" aria-pressed="false" aria-controls="tab3" data-help="Distingue un programa abierto durante la partida de uno ejecutado días antes."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v16H3zM7 9l3 3-3 3m6 0h4"/></svg>Programas ejecutados</button>
+<button type="button" class="tab-btn" data-tab="4" aria-pressed="false" aria-controls="tab4" data-help="Consulta el nombre, la ruta y la fecha. Abrir un archivo no prueba que se haya usado en el juego."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V4h7l3 3h10v13H2zM2 10h20"/></svg>Archivos recientes</button>
+<button type="button" class="tab-btn" data-tab="9" aria-pressed="false" aria-controls="tab9" data-help="Busca el nombre del mod en el registro de la sesión. Comprueba si se cargó o solo se mencionó."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5zM9 10h6m-6 4h6m-6 4h4"/></svg>Registros (logs)</button></section>
+<section><h4>Evidencia y sesión</h4><button type="button" class="tab-btn" data-tab="7" aria-pressed="false" aria-controls="tab7" data-help="Comprueba que se vea el juego y que coincidan el nick y el momento de la revisión."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg>Captura</button>
+<button type="button" class="tab-btn" data-tab="13" aria-pressed="false" aria-controls="tab13" data-help="Revisa las señales de grabación disponibles y su contexto durante la partida."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12v12H3zM15 10l6-3v10l-6-3"/></svg>Grabación</button>
+<button type="button" class="tab-btn" data-tab="11" aria-pressed="false" aria-controls="tab11" data-help="Comprueba si hubo control remoto durante la prueba y verifica la versión del scanner."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v13H3zM12 16v5m-5 0h10M9 7l3 3-3 3m5-6 3 3-3 3"/></svg>AnyDesk y programa</button>
+<button type="button" class="tab-btn" data-tab="6" aria-pressed="false" aria-controls="tab6" data-help="Consulta los datos originales si necesitas verificar un detalle con otro moderador."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H7v6l-3 2 3 2v6h2M15 4h2v6l3 2-3 2v6h-2"/></svg>Informe original (JSON)</button></section></div>
+      <p id="toolTip" aria-live="polite">Empieza por las alertas. Abre cada evidencia y comprueba la regla de la modalidad.</p>
+    </nav>
     <div class="tab-content active" id="tab0">
+      ${historyCard(d)}
       ${recCard(d, true)}
       ${(() => {
         const F = (d.findings || []).filter((f) => !f.probable_fp && f.level !== "info" && !(/anydesk/i.test(f.title || "") && /^(Archivos|Prefetch|Recientes|Ejecutados|ShimCache|Navegador)$/.test(f.module || "")));
@@ -1633,6 +1667,7 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
     document.querySelectorAll(".tab-content").forEach((x) => x.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach((x) => x.classList.toggle("active", x.dataset.tab === activeTab));
     $("tab" + activeTab).classList.add("active");
+    updateToolHint();
     if (activeTab === "7") loadShot();
   }
 }
@@ -2205,15 +2240,9 @@ document.addEventListener("click", (ev) => {
     document.querySelectorAll(".tab-content").forEach((x) => x.classList.remove("active"));
     document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active"));
     $("tab" + t.dataset.tab).classList.add("active"); t.classList.add("active");
-    activeTab = t.dataset.tab; if (activeTab === "7") loadShot(); return;
+    activeTab = t.dataset.tab; updateToolHint(); if (activeTab === "7") loadShot(); return;
   }
   switch (t.dataset.act) {
-    case "caseJump": {
-      document.querySelector('.tab-btn[data-tab="' + t.dataset.section + '"]').click();
-      const section = $("tab" + t.dataset.section);
-      section.tabIndex = -1; section.focus({preventScroll:true}); section.scrollIntoView({block:"start"});
-      break;
-    }
     case "saveReview": {
       const note = $("reviewNote").value.trim();
       if (!note) { $("reviewSaved").textContent = " Escribe qué comprobaste."; $("reviewNote").focus(); break; }
