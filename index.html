@@ -435,6 +435,12 @@ header .controls{flex-wrap:wrap}
 .review-tools #toolTip{border-top:1px solid #40334d;color:#decee9;font-size:13px;line-height:1.5;margin:12px 0 0;padding:10px 4px 0}
 @container (max-width:630px){.tool-groups{grid-template-columns:1fr;gap:12px}.tool-groups section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tool-groups h4{grid-column:1/-1}.review-tools .tab-btn{font-size:12px;gap:6px}}
 @container (max-width:275px){.tool-groups section{grid-template-columns:1fr}}
+.mc-watch{margin:12px 0 16px;border:1px solid #524068;border-left:3px solid #b39aff;background:linear-gradient(110deg,#241b35,#131019);border-radius:15px;padding:14px 17px;overflow-wrap:anywhere}
+.mc-watch.mc-warn{border-left-color:#ffbd65;background:linear-gradient(110deg,#2e211e,#17121f)}
+.mc-head,.mc-watch h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;color:#e5d8ff;font-size:15px}
+.mc-head{justify-content:space-between}.mc-warn h3{color:#ffcf8f}.mc-watch p,.mc-watch li{color:#d3cadf;font-size:13px;line-height:1.55;margin:6px 0 0}
+.mc-watch ol{list-style:none;padding:0;margin:8px 0}.mc-watch li b,.mc-hits time{font-variant-numeric:tabular-nums;color:#f5eaff;margin-right:7px}
+.mc-hits{border-top:1px solid #ffffff22;padding-top:12px;margin-top:12px;max-height:230px;overflow:auto}.mc-hits>b{color:#d3b7ff}.mc-hits button{font:inherit;font-size:13px;display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;width:100%;padding:9px;text-align:left;color:#faf5ff;background:#af89ff14;border:0;border-radius:8px;cursor:pointer;margin-top:6px}.mc-hits button:hover,.mc-hits button:focus-visible{background:#af89ff38}.mc-tag{display:inline-block;font-size:12px;line-height:1.5;padding:3px 8px;margin:4px;border-radius:7px;background:#402962;color:#f0ddff;font-weight:650}
 </style>
 <style>
 /* Staff workspace */
@@ -1081,13 +1087,45 @@ function reviewCards(d, sorted) {
     return `<article class="review-item" ${i?"hidden":""}>
       <div class="review-nav"><b>${esc(x.module)} · ${i+1} de ${list.length}</b>
       ${list.length>1?`<button data-act="rotateReview" data-dir="-1" ${i?"":"disabled"}>‹ Anterior</button><button data-act="rotateReview" data-dir="1" ${i===list.length-1?"disabled":""}>Siguiente ›</button>`:""}</div>
-      <strong tabindex="-1">${esc(x.title)}</strong>
+      <strong tabindex="-1">${esc(x.title)}</strong>${mcTag(x)}
       ${folder?`<p><code>${esc(path)}</code></p><p>Con permiso del jugador, abre el Explorador con Windows + E. Pulsa Ctrl + L, pega la carpeta y presiona Enter.</p><button class="btn" data-act="copy" data-text="${esc(folder)}">Copiar carpeta</button>`:""}
       <p><b>Qué comprobar</b> · ${esc(check)}</p><p><b>Antes de decidir</b> · ${esc(limit)}</p>
       <button class="btn" data-act="guideFinding" data-index="${i}">Ver evidencia y pasos</button>
       ${/clics|macro|mouse/i.test(x.module) && d.click_test && !d.click_test.skipped ? '<button class="btn" data-act="guideMouse">Ver prueba de botones</button>' : ""}
     </article>`;
   }).join("") + '</div>';
+}
+
+function mcFlag(x) {
+  return x.mc_open_at_detection === true && !x.probable_fp && ["red","yellow"].includes(x.level);
+}
+function mcTag(x) {
+  return mcFlag(x) ? '<span class="mc-tag">Detectado con Minecraft abierto · '+esc(String(x.observed_at || "").slice(-8))+'</span>' : "";
+}
+function mcPanel(mc, sorted, detail=false) {
+  const r=mc?.review;
+  if(!Array.isArray(r?.checks) || !r.checks.length) return "";
+  const points=r.checks.filter(p=>p && typeof p==="object");
+  if(!points.length) return "";
+  const labels=new Map([["closed","Minecraft dejó de detectarse"],["opened","Apareció Minecraft"],["reopened","Minecraft volvió a detectarse"],["replaced","Cambió el proceso de Minecraft"],["instances","Cambió el grupo de procesos"]]);
+  const events=Array.isArray(r.changes)?r.changes.filter(e=>labels.has(e?.kind)):[];
+  const clock=t=>String(t||"").slice(-8);
+  const period=e=>String(e.from).slice(0,10)===String(e.to).slice(0,10)?clock(e.from)+" – "+clock(e.to):e.from+" – "+e.to;
+  const lines=events.map(e=>'<li><b>'+esc(period(e))+'</b> '+labels.get(e.kind)+'</li>').join("");
+  const stops=Array.isArray(r.shutdowns)?r.shutdowns.filter(s=>s?.at):[];
+  if(detail) return '<section class="mc-watch"><h3>Comprobaciones de Oliver · hora del equipo</h3><ol>'+points.map(p=>'<li><b>'+esc(p.at)+'</b> '+esc(p.phase)+' · '+(p.count===0?"Sin detectar":Number.isInteger(p.count)&&p.count>0?"Procesos del juego · "+p.count:"Sin comprobar")+'</li>').join("")+lines+'</ol></section>'+
+    (stops.length?'<section class="mc-watch"><h3>Inicios de cierre registrados por el juego</h3><ol>'+stops.map(s=>'<li><b>'+esc(s.at)+'</b> '+esc(s.file)+'</li>').join("")+'</ol><p>Las horas se estiman a partir del registro. Pueden corresponder a partidas anteriores.</p></section>':"")+
+    '<p>La última línea de un registro indica actividad. Por sí sola no confirma el cierre del juego.</p>';
+  const active=sorted.filter(x=>!x.probable_fp && ["red","yellow"].includes(x.level));
+  const hits=active.filter(mcFlag);
+  const restart=events.some(e=>["replaced","reopened"].includes(e.kind));
+  const uncertain=points.some(p=>!Number.isInteger(p.count));
+  const seen=points.some(p=>p.count>0);
+  const title=restart?"Posible reinicio de Minecraft":events.length?labels.get(events[events.length-1].kind):uncertain?"Sesión sin verificar por completo":seen?"Minecraft presente en cada comprobación":"Minecraft sin detectar durante la revisión";
+  const tip=events.length?"Confirma el nick y el perfil con el servidor. Si cambió la sesión, repite la revisión con el juego abierto.":uncertain||!seen?"Verifica que el juego esté abierto y repite la comprobación.":"";
+  return '<section class="mc-watch '+(events.length||uncertain||!seen?"mc-warn":"")+'"><div class="mc-head"><h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>'+title+'</h3><button class="btn" data-act="mcJump">Ver sesión · '+points.length+' controles</button></div>'+
+    (lines?'<ol>'+lines+'</ol>':"")+(tip?'<p>'+tip+'</p>':"")+
+    (hits.length?'<div class="mc-hits"><b>Con Minecraft abierto · '+hits.length+(hits.length===1?' alerta':' alertas')+'</b><p>La hora indica cuándo Oliver encontró la señal. Comprueba si se usó en esa partida.</p>'+hits.map(x=>'<button data-act="guideFinding" data-index="'+active.indexOf(x)+'"><time>'+esc(clock(x.observed_at))+'</time><span>'+esc(x.title)+'</span>›</button>').join("")+'</div>':"")+'</section>';
 }
 
 function buildBrief(d, level, sorted) {
@@ -1201,7 +1239,7 @@ function renderDetail() {
   const order = { red: 0, yellow: 1, info: 2 };
   const kindOf = (x) => (x.probable_fp ? "fp" : (["red", "yellow", "info"].includes(x.level) ? x.level : "info"));
   const kindLabel = { red: "GRAVE", yellow: "ALERTA", info: "INFO", fp: "POSIBLE FP" };
-  const sorted = [...f].sort((a, b) => (a.probable_fp ? 1 : 0) - (b.probable_fp ? 1 : 0) || (order[a.level] ?? 3) - (order[b.level] ?? 3));
+  const sorted = [...f].sort((a, b) => (a.probable_fp ? 1 : 0) - (b.probable_fp ? 1 : 0) || (order[a.level] ?? 3) - (order[b.level] ?? 3) || Number(mcFlag(b))-Number(mcFlag(a)));
   const guideIndex = new Map(sorted.filter(x=>!x.probable_fp && ["red","yellow"].includes(x.level)).map((x,i)=>[x,i]));
   const keyEvid = real.filter((x) => x.level === "red");
   const evHtml = keyEvid.length
@@ -1224,7 +1262,7 @@ function renderDetail() {
           arr.map((x) => { const k = kindOf(x);
             return `<div class="finding ${k}" data-review-index="${guideIndex.get(x) ?? -1}" data-kind="${k}" data-q="${esc((x.module + " " + x.title + " " + (x.detail || "")).toLowerCase())}">
               <button class="copy1" data-act="copyFinding" data-text="${esc(`[${x.module}] ${x.title}\\n${x.detail || ""}`)}">copiar</button>
-              <div class="finding-title"><span class="badge ${k}">${kindLabel[k]}</span> ${esc(x.title)}</div>
+              <div class="finding-title"><span class="badge ${k}">${kindLabel[k]}</span> ${esc(x.title)} ${mcTag(x)}</div>
               <div class="finding-detail">${esc(x.detail || "-")}</div>${howHtml(x)}</div>`; }).join("") + `</div></details>`;
       }).join("")
     : `<div class="empty"><p>Sin hallazgos</p></div>`;
@@ -1475,7 +1513,7 @@ function renderDetail() {
   const sessions = mc.sessions || [];
   const executed = (d.system && d.system.executed) || [];
   const empty = (t) => `<div class="empty"><p>${t}</p></div>`;
-  const tlHtml = tline.length ? tline.map((x) => `<div class="row usb"><b>${esc(x.t)}</b> · <span style="color:var(--blue)">${esc(x.src)}</span> — ${esc(x.e)}</div>`).join("") : empty("Sin eventos");
+  const tlHtml = tline.length ? tline.map((x) => `<div class="row usb"><b>${esc(x.t)}</b> · <span style="color:var(--blue)">${esc(x.src)}</span> — ${esc(String(x.e || "").replace(/^Sesión terminada/,"Última actividad del registro"))}</div>`).join("") : empty("Sin eventos");
   const usbIcon = { "Mouse": "🖱️", "Teclado": "⌨️", "Almacenamiento USB": "💾", "Mando": "🎮", "Teléfono / cámara": "📱", "Bluetooth": "📶", "Cámara": "📷", "Microcontrolador": "🔧", "RGB / iluminación": "💡" };
   const usbAgo = (t) => { const ms = Date.now() - new Date(String(t).replace(" ", "T")).getTime(); if (isNaN(ms)) return ""; const m = Math.floor(ms / 60000); return m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${(m / 60).toFixed(1)} h` : `hace ${(m / 1440).toFixed(1)} d`; };
   const usbCounts = usb.reduce((a, u) => { const k = u.k || "USB"; a[k] = (a[k] || 0) + 1; return a; }, {});
@@ -1484,7 +1522,7 @@ function renderDetail() {
       usb.slice(0, 90).map((u) => { const on = u.e === "CONECTADO"; return `<div class="row usb" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:16px">${usbIcon[u.k] || "🔌"}</span><b style="min-width:145px">${esc(u.t)}</b><span style="padding:2px 9px;border-radius:999px;font-size:10px;font-weight:700;background:${on ? "rgba(60,200,120,.16)" : "rgba(255,77,90,.16)"};color:${on ? "#3cc878" : "var(--red)"}">${on ? "CONECTADO" : "DESCONECTADO"}</span><span style="font-weight:600">${esc(u.m)}</span><span style="color:var(--muted)">${esc(u.k || "")}${u.i ? " (" + esc(u.i) + ")" : ""}${u.vp ? " · " + esc(u.vp) : ""} · ${usbAgo(u.t)}</span></div>`; }).join("")
     : empty("Sin eventos (o requiere administrador)");
   const sessHtml = (pc.boots && pc.boots.length ? `<div class="row usb">Arranques del sistema: ${pc.boots.map(esc).join(" · ")}</div>` : "")
-    + (sessions.length ? sessions.map((r) => `<div class="row usb">${esc(r)}</div>`).join("") : empty("Sin sesiones en los logs (¿logs borrados o launcher no reconocido?)"))
+    + (sessions.length ? sessions.map((r) => `<div class="row usb">${esc(r)}</div>`).join("") : empty("Sin sesiones identificadas en los registros disponibles"))
     + `<div class="section-title" style="margin-top:18px">📁 CARPETAS DE LOGS REVISADAS</div>`
     + ((mc.log_sources || []).length ? mc.log_sources.map((r) => `<div class="row usb">${esc(r)}</div>`).join("") : empty("No se encontró ninguna carpeta de logs"));
 
@@ -1560,7 +1598,7 @@ function renderDetail() {
       ${fact("Sistema", pc.os || "?")}
       ${isMob ? "" : fact("ID del equipo", pc.machine_id || "?")}
 ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)")}
-      ${fact("VPN", pc.vpn || "No comprobado (versión antigua)")}</dl></section><section class="player-group"><h3><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10 9-5m-9 5L3 7m9 5v10"/></svg>Minecraft y escaneo</h3><dl>${isMob ? "" : fact("Minecraft abierto desde", mc.start || mc.runtime || "No estaba abierto")}
+      ${fact("VPN", pc.vpn || "No comprobado (versión antigua)")}</dl></section><section class="player-group"><h3><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zm0 10 9-5m-9 5L3 7m9 5v10"/></svg>Minecraft y escaneo</h3><dl>${isMob ? "" : fact("Inicio detectado de Minecraft", mc.start || "Sin confirmar")}
       ${isMob ? "" : fact("Tiempo de ejecución", mc.runtime || "?")}
       ${fact("Versión de Minecraft", d.mc_version && d.mc_version.game ? d.mc_version.game + (d.mc_version.tipo ? " · TIPO: " + d.mc_version.tipo : (d.mc_version.loader ? " · " + d.mc_version.loader : "")) + (d.mc_version.raw && d.mc_version.raw !== d.mc_version.game ? "  [nombre interno: " + d.mc_version.raw + "]" : "") + (d.mc_version.source ? "  (fuente: " + d.mc_version.source + ")" : "") : (d.mc_version && d.mc_version.bedrock ? "Bedrock " + d.mc_version.bedrock + (d.mc_version.tipo ? " · TIPO: " + d.mc_version.tipo : "") : "No detectada"))}
       ${fact("Duración / archivos", `${d.duration ?? "?"}s · ${(d.stats && d.stats.files_scanned) ?? "?"} archivos · v${d.version || "?"}`)}
@@ -1569,6 +1607,7 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
       ${fact(isMob ? "Celular encendido desde" : "PC encendido desde", pc.boot_time ? `${pc.boot_time} (${pc.uptime || "?"})` : "?")}
       ${isMob ? "" : fact("SO personalizado", (pc.custom_os && pc.custom_os.length) ? pc.custom_os.join(", ") : "Estándar")}
       ${isMob ? "" : fact("Papelera", (d.system && d.system.recycle_bin) || "?")}</dl></section></div></section>
+    ${mcPanel(mc, sorted)}
     ${buildBrief(d, lvl, sorted)}
     ${coverageHtml}
 
@@ -1645,7 +1684,7 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
     <div class="tab-content" id="tab12">${actHtml}</div>
     <div class="tab-content" id="tab13"><div class="section-title">🎥 GRABACIÓN DE PANTALLA</div>${recCard(d)}</div>
     <div class="tab-content" id="tab1"><div class="section-title">🕒 LÍNEA DE TIEMPO (más reciente primero)</div>${tlHtml}</div>
-    <div class="tab-content" id="tab2"><div class="section-title">⛏️ SESIONES DE MINECRAFT Y ARRANQUES</div>${sessHtml}</div>
+    <div class="tab-content" id="tab2">${mcPanel(mc, sorted, true)}<div class="section-title">⛏️ SESIONES DE MINECRAFT Y ARRANQUES</div>${sessHtml}</div>
     <div class="tab-content" id="tab3"><div class="section-title">⚙️ PROGRAMAS EJECUTADOS (BAM / UserAssist)</div>
       ${executed.length ? executed.map((r) => `<div class="row usb">${esc(r)}</div>`).join("") : empty("Sin datos (requiere administrador)")}</div>
     <div class="tab-content" id="tab4"><div class="section-title">📂 ARCHIVOS ABIERTOS RECIENTEMENTE</div>
@@ -2041,7 +2080,7 @@ function sanctionText(d) {
   L.push(`REPORTE SS ${d.code || "?"} — ${VERDICT_TXT[reportLevel(d)][0]}`);
   L.push(`Jugador (nick): ${mc.nick || "?"}${mc.alts && mc.alts.length ? " | Otras cuentas: " + mc.alts.join(", ") : ""}`);
   L.push(`Fecha del escaneo: ${d.timestamp || "?"} | PC: ${pc.hostname || "?"} / ${pc.user || "?"} | País: ${pc.country || "?"}`);
-  L.push(`PC encendido desde: ${pc.boot_time || "?"} (${pc.uptime || "?"}) | Minecraft abierto desde: ${mc.start || "no estaba abierto"}`);
+  L.push(`PC encendido desde: ${pc.boot_time || "?"} (${pc.uptime || "?"}) | Inicio de Minecraft: ${mc.start || "sin confirmar"}`);
   L.push(platOf(d)==="mobile" ? "Android · Comprueba el alcance de la revisión en el informe." : `Administrador: ${d.admin ? "sí" : "NO (escaneo parcial)"}`);
   L.push("");
   if (reds.length) { L.push(`INDICIOS DE PRIORIDAD ALTA (${reds.length}):`); reds.forEach((x, i) => L.push(`${i + 1}. [${x.module}] ${x.title}\n   ${cut(x.detail, 350)}`)); L.push(""); }
@@ -2251,6 +2290,11 @@ document.addEventListener("click", (ev) => {
         $("reviewSaved").textContent = " Guardado en este navegador.";
         t.closest("details").querySelector("summary").textContent = "Mi anotación privada · anotación guardada";
       } catch { $("reviewSaved").textContent = " El navegador no pudo guardar la anotación."; }
+      break;
+    }
+    case "mcJump": {
+      document.querySelector('.tab-btn[data-tab="2"]').click();
+      $("tab2").scrollIntoView({block:"start"});
       break;
     }
     case "guideMouse": {
