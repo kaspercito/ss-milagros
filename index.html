@@ -441,6 +441,19 @@ header .controls{flex-wrap:wrap}
 .mc-head{justify-content:space-between}.mc-warn h3{color:#ffcf8f}.mc-watch p,.mc-watch li{color:#d3cadf;font-size:13px;line-height:1.55;margin:6px 0 0}
 .mc-watch ol{list-style:none;padding:0;margin:8px 0}.mc-watch li b,.mc-hits time{font-variant-numeric:tabular-nums;color:#f5eaff;margin-right:7px}
 .mc-hits{border-top:1px solid #ffffff22;padding-top:12px;margin-top:12px;max-height:230px;overflow:auto}.mc-hits>b{color:#d3b7ff}.mc-hits button{font:inherit;font-size:13px;display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;width:100%;padding:9px;text-align:left;color:#faf5ff;background:#af89ff14;border:0;border-radius:8px;cursor:pointer;margin-top:6px}.mc-hits button:hover,.mc-hits button:focus-visible{background:#af89ff38}.mc-tag{display:inline-block;font-size:12px;line-height:1.5;padding:3px 8px;margin:4px;border-radius:7px;background:#402962;color:#f0ddff;font-weight:650}
+#mainApp{--ol-edge:#3d3050;--ol-lilac:#ccaaff}
+#mainApp .ol{margin:12px 0 16px;background:linear-gradient(125deg,#21162f,#100e16 68%);border:1px solid var(--ol-edge);border-radius:18px;padding:clamp(14px,2vw,23px);font-size:14px;line-height:1.52;color:#f7f1ff;overflow-wrap:anywhere}
+.ol h3{font-size:16px;margin:12px 0;color:#e7d7ff}.ol p{color:#c1b8cd;margin:6px 0 10px}.ol summary{color:#d9c1ff;cursor:pointer;font-weight:600}.ol details{padding-top:13px;margin-top:14px;border-top:1px solid #ffffff16}
+.ol-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin:16px 0}.ol-grid>div{border-radius:11px;background:#ffffff07;padding:10px 13px;border:1px solid #ffffff0f}
+.ol-grid small{display:block;color:#c7addf;font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:4px}.ol-bar{display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ol-row{display:flex;gap:12px;align-items:flex-start;padding:4px 0 8px}.ol-row>span{font-weight:700;background:#39225d;padding:7px 11px;border-radius:10px;color:#ebdcff;white-space:nowrap}
+.ol input,.ol select{flex:1;min-width:110px;max-width:100%;padding:10px;background:#0f0b14;border:1px solid #564369;color:#fff;border-radius:9px}
+#mainApp button:focus-visible,#mainApp summary:focus-visible{outline:2px solid #dabcff;outline-offset:3px}
+#mainApp .olScoped .player-groups,#mainApp .olSimple .tab-btn:is([data-tab="3"],[data-tab="4"],[data-tab="5"],[data-tab="6"],[data-tab="7"],[data-tab="11"],[data-tab="12"],[data-tab="13"]){display:none!important}
+.olScoped .case-heading{margin-bottom:0}.olScoped .player-dossier{padding:14px}
+#mainApp .ol .btn{min-height:36px;padding:8px 13px}.ol-bar>b{font-size:16px}
+#olQuality{max-height:55vh;overflow:auto}.ol[hidden]{display:none!important}
+@media(max-width:650px){.ol-bar>.btn{flex-grow:1}.ol-grid{grid-template-columns:1fr}.ol-grid>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}}
 </style>
 <style>
 /* Staff workspace */
@@ -556,15 +569,18 @@ header .download-options{max-width:min(310px,85vw);min-width:min(258px,85vw)}
   <header>
     <div>
       <h1><span class="app-icon"><img src="oliver.png?v=20" width="38" height="38" alt=""></span>Oliver</h1>
-      <p class="sub">Gestor de escaneos Minecraft · <span id="repoLabel"></span></p>
+      <p class="sub">Guardian 6.0 · Minecraft · <span id="repoLabel"></span></p>
     </div>
     <div class="controls">
       <details class="quick-download"><summary>Descargas</summary><div class="download-options" id="downloadOptions"><b>Última versión de Oliver</b><a rel="noopener noreferrer" href="https://github.com/kaspercito/ss-descargas/releases/latest/download/Oliver.exe">Oliver para Windows <small>EXE</small></a><a rel="noopener noreferrer" href="https://github.com/kaspercito/ss-descargas/releases/latest/download/Oliver-linux">Oliver para Linux <small>Binario</small></a><a rel="noopener noreferrer" href="https://github.com/kaspercito/ss-descargas/releases/latest/download/Oliver.apk">Oliver para Android <small>APK</small></a><a rel="noopener noreferrer" href="https://github.com/kaspercito/ss-descargas/releases/latest/download/Oliver.jar">Oliver para el servidor <small>JAR</small></a></div></details>
+      <button class="btn" data-act="olSettings">Ajustes</button>
+      <button class="btn" data-act="olQuality">Calidad</button>
       <button class="btn" id="btnGuide">Guía del staff</button>
       <button class="btn btn-red" id="btnLogout">Salir</button>
     </div>
   </header>
 
+  <section class="ol" id="olQuality" hidden></section>
   <section id="guidePanel" class="guide-panel hidden">
 <h3>Tu primera revisión</h3>
 <p><b>Abre un caso.</b> Pulsa «Nueva revisión», elige la plataforma y comparte el código y las instrucciones con el jugador. El resultado aparecerá en la bandeja. Si recibes un informe JSON, usa «Importar».</p>
@@ -708,13 +724,16 @@ $("loginForm").addEventListener("submit", async (ev) => {
   const r = await api("GET", "");
   $("loginBtn").disabled = false;
   if (r.status !== 200) { cfg = null; return showLoginError(explain(r.status, r.data)); }
+  cfg.write=!!r.data?.permissions?.push;
+  cfg.admin=!!r.data?.permissions?.admin;
+  $("inToken").value="";
   if (r.data && r.data.default_branch) cfg.branch = r.data.default_branch;
-  store.set("ss.cfg", JSON.stringify(cfg));
+  store.del("ss.cfg");try{sessionStorage.setItem("ss.cfg", JSON.stringify(cfg));}catch{}
   if (r.data && r.data.permissions && r.data.permissions.push === false) toast("⚠ Este token solo puede leer: no podrás generar ni borrar.", true);
   startApp();
 });
 
-function logout() { store.del("ss.cfg"); cfg = null; location.reload(); }
+function logout() { try{sessionStorage.removeItem("ss.cfg");}catch{} store.del("ss.cfg"); cfg = null; location.reload(); }
 let _deepCode = decodeURIComponent(location.hash.replace(/^#/, "")).toUpperCase();
 function openDeepLink() {      // enlace desde Discord: https://…/#SS-XXXX-XXXX abre ese escaneo
   if (!/^SS-/.test(_deepCode)) return;
@@ -791,6 +810,8 @@ function startApp() {
   try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch {}
   $("loginScreen").classList.add("hidden");
   $("mainApp").classList.remove("hidden");
+  $("btnGen").disabled=!cfg.write;
+  $("btnGen").title=cfg.write?"Crear caso":"Requiere escritura en el repositorio de casos";
   $("repoLabel").textContent = cfg.repo;
   renderChips(); renderDetail();
   loadAll();
@@ -799,7 +820,8 @@ function startApp() {
   liveLoop();
 }
 function boot() {
-  try { const saved = JSON.parse(store.get("ss.cfg") || "null"); if (saved && saved.token && saved.repo) { cfg = saved; startApp(); return; } } catch {}
+  store.del("ss.cfg");
+  try { const saved = JSON.parse(sessionStorage.getItem("ss.cfg") || "null"); if (saved && saved.token && saved.repo) { cfg = saved; startApp(); return; } } catch {}
   $("loginScreen").classList.remove("hidden");
 }
 
@@ -969,7 +991,7 @@ function instructionsText(code, platform) {
   const pl = platform || PLAT_BY_CHAR[code.charAt(3)] || "java";
   if (pl === "mobile") return `Oliver para Android · Código ${code}\n1. Abre Oliver y escribe el código y tu nick. El staff puede ayudarte.\n2. Si usas AnyDesk, recupera el control antes de aceptar. Elige la carpeta de tu partida (.minecraft, mods o logs) y pulsa Usar esta carpeta.\n3. Revisa el resumen. Si estás de acuerdo, pulsa Enviar al staff.\nLa revisión se limita a los archivos del juego seleccionados. Si Android no deja acceder o juegas Bedrock, avisa al staff.`;
   const ed = pl === "bedrock" ? "Minecraft Bedrock (Windows)" : "Minecraft Java";
-  return `SS de Minecraft (${PLATFORMS[pl].label}) — 1) Deja ${ed} ABIERTO (dentro de un mundo/servidor). 2) Abre Oliver.exe, acepta administrador y escribe este código: ${code}. No cierres programas ni borres archivos antes del escaneo.`;
+  return `Oliver · ${code}\n1. Mantén ${ed} abierto y confirma el código con el moderador.\n2. Abre Oliver y lee qué revisa antes de aceptar. No necesita permisos de administrador.\n3. En Windows practica primero. Pulsa solo el botón iluminado, una vez, y después Enter. Si no lo tienes, indícalo.\n4. Espera a que Oliver confirme el envío. No compartas contraseñas.`;
 }
 
 function recCard(d, compact) {
@@ -1034,8 +1056,12 @@ function devClicks(d, x) {
   if (raw && raw.buttons) parts.push(`Windows ve ${raw.buttons} botones${raw.buttons <= 5 ? " (izq, der, rueda, atrás, adelante): un botón «fire» u otro extra sale como clic izquierdo, por eso no aparece" : ""}`);
   return parts.length ? `<div class="kv" style="width:100%;margin-top:4px">🖱️ ${parts.join(" · ")}</div>` : "";
 }
+function olShort(f,d){
+  return d.scope==="minecraft" && f?.module==="Servidor" && /^Escaneo demasiado corto/.test(f.title);
+}
 function scanNotes(d) {
   const notes = Array.isArray(d.coverage_notes) ? d.coverage_notes.filter(x => typeof x === "string" && x.trim()) : [];
+  if(Array.isArray(d.findings)&&d.findings.some(x=>olShort(x,d)))notes.push("El servicio aplicó un umbral anterior de duración. Una revisión breve de Minecraft no demuestra trampas. Comprueba los controles completados.");
   if (!LEVELS.includes(d.verdict)) notes.push("Falta un veredicto válido. Comprueba el informe original.");
   if (!Array.isArray(d.findings)) notes.push("Falta el listado de hallazgos. Solicita el informe completo.");
   const mods = d.mod_coverage;
@@ -1048,7 +1074,7 @@ function scanNotes(d) {
 
 function reportLevel(d) {
   const findings = Array.isArray(d.findings) ? d.findings : [];
-  const has = level => findings.some(x => x && !x.probable_fp && x.level === level);
+  const has = level => findings.some(x => x && !olShort(x,d) && !x.probable_fp && x.level === level);
   if (has("red") || d.verdict === "red" || d.veredicto?.nivel === "red") return "red";
   if (has("yellow")) return "yellow";
   if (scanNotes(d).length || d.veredicto?.titulo === "ESCANEO INCOMPLETO") return "partial";
@@ -1065,7 +1091,7 @@ function reviewAdvice(x) {
     "Revisa Actividad de archivos. Busca el mismo nombre y compara la hora con la partida.",
     "Distingue un cambio de nombre de un borrado. Ninguno demuestra por sí solo que se ejecutara una trampa."];
   if (/jar\b|mod[s ]|minecraft|launcher/i.test(signal)) return [
-    "Compara el mod y su versión con la lista permitida. En el perfil usado, abre logs y busca el nombre en latest.log.",
+    "Comprueba la versión permitida. Pide al jugador que abra la carpeta del perfil desde el launcher. En el perfil por defecto de Windows puede pulsar Win + R y escribir %appdata%\\.minecraft. Abre logs → latest.log y busca el nombre del mod con Ctrl + F.",
     "Verifica que se cargó durante esa partida. Un archivo guardado en otra instalación no demuestra uso."];
   if (/prefetch|ejecutados|procesos|archivos|recientes/i.test(source)) return [
     "Abre la evidencia y compara el nombre, la ruta y la fecha con la hora de la partida. No ejecutes el archivo.",
@@ -1128,6 +1154,118 @@ function mcPanel(mc, sorted, detail=false) {
     (hits.length?'<div class="mc-hits"><b>Con Minecraft abierto · '+hits.length+(hits.length===1?' alerta':' alertas')+'</b><p>La hora indica cuándo Oliver encontró la señal. Comprueba si se usó en esa partida.</p>'+hits.map(x=>'<button data-act="guideFinding" data-index="'+active.indexOf(x)+'"><time>'+esc(clock(x.observed_at))+'</time><span>'+esc(x.title)+'</span>›</button>').join("")+'</div>':"")+'</section>';
 }
 
+const olLabels={clear:"Sin indicios en lo revisado",info:"Informativo",review:"Requiere revisión",relevant:"Evidencia relevante",solid:"Evidencia sólida de archivo",partial:"Revisión incompleta"};
+const olRules={automation:"Recorrido repetido",reach:"Distancia",aura:"Cambios de objetivo",aim:"Puntería",velocity:"Impulso",speed:"Velocidad",timer:"Frecuencia",fly:"Trayectoria",fall:"Caídas",fastplace:"Colocación",scaffold:"Puentes",tower:"Torres",fastbreak:"Rotura rápida",nuker:"Alcance de minería",mining:"Minería regular",cadence:"Regularidad",click:"Ráfagas",armor:"Armadura",chest:"Cofres",fishing:"Pesca"};
+function olState(d){
+  const list=Array.isArray(d.findings)?d.findings.filter(x=>x&&!x.probable_fp):[];
+  if(list.some(x=>x.level==="red"&&x.module==="Mods"&&/^Mod con hash de cheat conocido:/.test(x.title)&&/SHA-256: [a-f0-9]{64}/.test(x.detail)))return "solid";
+  const level=reportLevel(d);
+  if(level==="red")return "relevant";
+  if(level==="yellow")return "review";
+  if(level==="partial")return "partial";
+  return d.findings?.some(x=>x.probable_fp)?"info":"clear";
+}
+const olCache=new Map();
+function olKey(e){return JSON.stringify([cfg?.repo,e.data.code,e.data.timestamp,e.name]);}
+function olData(e){return olCache.get(olKey(e))||{mode:"",checks:[],signals:[]};}
+async function olParse(line,d){
+  const [version,id,nick,mode,stamp,...flags]=line.trim().split("|");
+  if(version!=="OL6"||!/^SS-[0-9A-Z]{4}-[0-9A-Z]{4}$/.test(d.code)||!/^\w{1,16}$/.test(nick)||!/^[a-z0-9_-]{1,32}$/i.test(mode)||flags.length>24)throw Error("Copia la línea OL6 completa desde /ssh link.");
+  const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(d.code));
+  if(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("")!==id)throw Error("El código corresponde a otra revisión.");
+  if(nick.toLowerCase()!==String(d.minecraft?.nick||"").toLowerCase())throw Error("Los nicks no coinciden. Verifica la cuenta antes de vincular.");
+  if(!/^\d{13}$/.test(stamp)||Math.abs(Date.now()-Number(stamp))>1800000)throw Error("El resumen tiene más de 30 minutos o el reloj no coincide. Solicita otro.");
+  const signals=flags.map(f=>{
+    const [k,t,extra]=f.split("=");
+    if(!Object.hasOwn(olRules,k)||!/^\d{13}$/.test(t)||+t>+stamp||stamp-t>1800000||extra!==undefined)throw Error("Señal u hora inválida.");
+    return {k,t:+t};
+  });
+  return {mode:mode.toLowerCase(),signals,stamp:+stamp};
+}
+function olPanel(d,sorted,e){
+  const a=olData(e), notes=scanNotes(d);
+  const alerts=sorted.filter(x=>!x.probable_fp&&["red","yellow"].includes(x.level));
+  const mouse=alerts.some(x=>/clic|mouse|macro/i.test(x.module));
+  const match=mouse&&a.signals.some(x=>["click","cadence"].includes(x.k));
+  const plans=[
+    ["Identifica la partida","Compara el nick, el código y la hora con /ssh status. Confirma la modalidad en el servidor."],
+    ...(notes.length?[["Comprueba lo pendiente",notes[0]+" Repite lo que falte antes de cerrar."]]:[]),
+    ...(alerts.length?[["Revisa las señales", "Usa Siguiente para recorrer las "+alerts.length+" alertas. Lee la explicación y verifica la evidencia de cada una."]]:[]),
+    ...(mouse?[["Contrasta el mouse",a.mode==="skyblock"?"En Skyblock se admite autoclick por defecto. Verifica si hay otra automatización prohibida.":"Comprueba el botón indicado y las repeticiones. Un doble clic aislado puede ser accidental."]]:[]),
+    ["Documenta tu decisión","Resume qué comprobaste y qué norma aplica. Si persisten dudas, solicita otra revisión."]];
+  const step=plans.findIndex((_,i)=>!a.checks.includes(i));
+  const during=alerts.filter(mcFlag).length;
+  return `<section class="ol" id="olPanel"><div class="ol-bar"><b>✦ Oliver · Guía de revisión</b><button class="btn" data-act="olMode">${olAdvanced?"Vista sencilla":"Vista avanzada"}</button></div>
+  <div class="ol-grid"><div><small>ALCANCE</small><strong>${notes.length?notes.length+" pendientes":"Sin pendientes declarados"}</strong></div><div><small>CON EL JUEGO ABIERTO</small><strong>${d.minecraft?.review?during+" alertas":"Sin comprobar"}</strong></div><div><small>MODALIDAD</small><strong>${esc(a.mode||"Sin confirmar")}</strong></div></div>
+  <div class="ol-row"><span>${step<0?"✓":(step+1)+"/"+plans.length}</span><div><b>${step<0?"Pasos comprobados":plans[step][0]}</b><p>${step<0?"Prepara el ticket. La decisión queda a cargo del staff.":esc(plans[step][1])}</p></div></div>
+  <div class="ol-bar"><button class="btn btn-gen" data-act="${step<0?"share":"olNext"}" data-step="${step}">${step<0?"Preparar ticket":"Comprobado · continuar →"}</button>
+  ${a.checks.length?'<button class="btn" data-act="olBack">Volver un paso</button>':""}
+  <button class="btn" data-act="olTimeline">Cronología</button></div>
+  <details ${a.stamp?"open":""}><summary>Contrastar con el plugin · ${a.stamp?"resumen importado":"vincular partida"}</summary>
+  <p>En el servidor usa <code>/ssh link ${esc(d.minecraft?.nick||"jugador")}</code> con el caso activo. Pega la línea OL6 del staff. La coincidencia de código y nick no autentica el contenido.</p>
+  <div class="ol-bar"><input class="search" id="olLine" aria-label="Resumen del servidor" placeholder="OL6|…" maxlength="1200" autocomplete="off"><button class="btn" data-act="olLink">Vincular</button></div>
+  ${a.stamp?`<p>${a.signals.length?"Últimos 30 minutos · hora del navegador":"Sin señales recientes en este resumen."}</p>${a.signals.slice().sort((x,y)=>x.t-y.t).map(x=>'<p>'+esc(new Date(x.t).toLocaleTimeString())+" · "+esc(olRules[x.k])+'</p>').join("")}${match?"<b>Hay indicios de clics en ambas fuentes. Comprueba la secuencia y la regla de la modalidad.</b>":""}`:""}</details>
+  <details><summary>Registrar la revisión y mejorar las reglas</summary><p>Guarda una evaluación local por caso. Solo marca un falso positivo si lo verificaste. No modifica las reglas del servidor.</p>
+  <select id="olRule" aria-label="Señal revisada">${[...new Set(alerts.map(x=>String(x.module)))].map(m=>'<option>'+esc(m)+'</option>').join("")||"<option>General</option>"}</select>
+  <button class="btn" data-act="olRate" data-rate="confirmed">Confirmada</button> <button class="btn" data-act="olRate" data-rate="fp">Falso positivo</button> <button class="btn" data-act="olRate" data-rate="unknown">Sin resolver</button>
+  <p id="olSaved" role="status"></p></details></section>`;
+}
+let olAdvanced=store.get("ol.view")==="advanced";
+function olAudit(){
+  const e=current(); if(!e||e.kind==="pending")return;
+  const now=Date.now();
+  if(e.data.scope==="minecraft"&&!olAdvanced)$("detail").classList.add("olScoped");
+  if(!e.olSeen){e.olSeen=now;olLog("open",e);}
+}
+function olHistory(){
+  try{return JSON.parse(store.get("ol.history."+cfg?.repo)||"[]").filter(x=>x.at>Date.now()-30*86400000);}catch{return [];}
+}
+function olLog(action,e,group=""){
+  const a=olHistory(),id=String(e.data.case_sha256||e.data.timestamp||"").slice(0,16);
+  if(action!=="open")for(const x of a)if(x.id===id&&x.action!=="open")x.old=true;
+  a.unshift({id,at:Date.now(),action,group:String(group).slice(0,40),version:String(e.data.version||"?").slice(0,20)});
+  store.set("ol.history."+cfg?.repo,JSON.stringify(a.slice(0,500)));
+}
+async function olVerify(file){
+  if(!file||file.size>200*1024*1024)throw Error("Selecciona un archivo de Oliver de hasta 200 MB.");
+  const res=await fetch("https://api.github.com/repos/kaspercito/ss-descargas/releases/latest",{cache:"no-store",credentials:"omit"});
+  if(!res.ok)throw Error("No se pudo consultar la versión oficial. Reintenta cuando haya conexión.");
+  const release=await res.json();
+  const asset=release.assets.find(x=>x.name===file.name);
+  if(!asset?.digest?.startsWith("sha256:"))throw Error("Sin huella oficial para ese nombre. Comprueba SHA256SUMS.txt en Descargas.");
+  const hash=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());
+  const value=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+  return asset.digest==="sha256:"+value?"Coincide con la descarga oficial "+release.tag_name:"No coincide con "+release.tag_name+". Comprueba la versión antes de abrirlo.";
+}
+function olSettings(){
+  return `<h3>Configuración y estado</h3>
+    <p>Permisos del repositorio · ${cfg?.admin?"Administración":cfg?.write?"Gestión de casos":"Consulta"}. El token puede tener permisos más limitados. Última conexión · ${lastLoad?esc(lastLoad.toLocaleTimeString()):"sin confirmar"}.</p>
+    <p>El token solo se conserva en esta sesión del navegador. Las evaluaciones son locales. Usa cuentas individuales de GitHub y concede lectura a quienes solo revisan.</p>
+    <div class="ol-bar"><button class="btn" data-act="olHealth">Probar conexión</button><a class="btn" href="https://github.com/kaspercito/ss-descargas/releases" target="_blank" rel="noopener">Versiones anteriores</a></div>
+    <p id="olHealth" role="status"></p>
+    <details><summary>Verificar una descarga</summary><p>Selecciona Oliver.exe, Oliver-linux, Oliver.apk u Oliver.jar. El archivo permanece en tu dispositivo y se compara con la huella SHA-256 de GitHub.</p><input id="olFile" type="file"><button data-act="olVerify" class="btn">Comprobar</button><p id="olDigest" role="status"></p></details>
+    <details><summary>Modalidades y permisos del plugin</summary><p>Survival y Prison revisan el autoclick. Skyblock lo permite por defecto. En el archivo config.yml del plugin, worlds prevalece sobre modes. Usa /ssh reload tras revisar los cambios y conserva config.previous.yml para volver atrás.</p><p>sshelper.case gestiona casos y recibe IDs. sshelper.alerts recibe alertas. Para recargar añade sshelper.admin a sshelper.case.</p></details>
+    ${cfg?.admin?'<details><summary>Reglas y recuperación</summary><p>Prueba los cambios de config/signatures.json en una solicitud de cambios. Para recuperar las reglas usa el flujo Guardian e introduce en restore el identificador completo del commit anterior.</p><a class="btn" href="https://github.com/'+esc(cfg.repo)+'/actions/workflows/guardian.yml" rel="noopener" target="_blank">Abrir mantenimiento</a></details>':""}`;
+}
+
+function olQuality(){
+  const ds=entries.filter(e=>e.kind!=="pending"&&e.data).map(e=>e.data), hist=olHistory(), votes=hist.filter(x=>!x.old&&x.action!=="open");
+  const group=new Map(), stats=new Map();
+  for(const x of votes){const k=x.group+" · "+x.version;const a=group.get(k)||[0,0,0];a[x.action==="fp"?0:x.action==="confirmed"?1:2]++;group.set(k,a);}
+  for(const d of ds){
+    const key=[d.version||"Anterior",d.mc_version?.game||d.platform||"?",d.rules_version||"—"].join(" · ");
+    const a=stats.get(key)||[0,0,0,0,0,0];
+    a[0]++;if(scanNotes(d).length)a[1]++;
+    if(Number.isFinite(d.duration)){a[2]+=d.duration;a[3]++;}
+    for(const check of Array.isArray(d.checks)?d.checks:[])a[check?.ok?4:5]++;
+    stats.set(key,a);
+  }
+  return `<h3>Calidad · ${ds.length} informes cargados</h3><p>Oliver · Minecraft · reglas. Los casos observados no certifican compatibilidad.</p>${[...stats].map(([k,a])=>`<p><b>${esc(k)}</b><br>${a[0]} casos · ${a[1]} incompletos · ${a[3]?Math.round(a[2]/a[3])+" s de media":"sin duración"} · ${a[4]} controles completos y ${a[5]} parciales</p>`).join("")}
+  <h3>Evaluaciones de este navegador</h3>${[...group].sort((a,b)=>b[1][0]-a[1][0]).map(([k,a])=>`<p>${esc(k)} · ${a[0]} falsos positivos · ${a[1]} confirmadas · ${a[2]} sin resolver</p>`).join("")||"<p>Sin evaluaciones registradas.</p>"}
+  <details><summary>Últimas aperturas y errores · 30 días</summary>${hist.filter(x=>x.action==="open").slice(0,20).map(x=>"<p>"+esc(new Date(x.at).toLocaleString())+" · "+esc(x.id)+"</p>").join("")}
+  ${ds.flatMap(d=>scanNotes(d).map(n=>"<p>"+esc(d.version)+" · "+esc(n)+"</p>")).slice(0,25).join("")}</details>`;
+}
+
 function buildBrief(d, level, sorted) {
   const first = sorted.find(x => !x.probable_fp && ["red", "yellow"].includes(x.level));
   const stats = d.stats || {}, mods = d.mod_coverage;
@@ -1138,7 +1276,7 @@ function buildBrief(d, level, sorted) {
   if (mods?.hash_required) metrics.push(["Huellas calculadas", (mods.hashed ?? 0) + " de " + mods.discovered]);
   const titles = {red:"Indicios fuertes", yellow:"Requiere revisión", partial:"Revisión incompleta", green:"Sin indicios en lo revisado"};
   const instruction = level==="green" ? "Sin alertas en las comprobaciones realizadas." : level==="partial" ? "Abre las comprobaciones pendientes para saber qué debes repetir." : "Falta la evidencia individual. Pide el informe completo antes de decidir.";
-  return `<section class="case-result result-${level}"><h3>${titles[level]}</h3>
+  return `<section class="case-result result-${level}"><h3>${olLabels[olState(d)]}</h3>
     ${d.os_family==="android" && d.coverage_notes?.length ? '<p><b>Android · Revisión parcial</b> · Solo los archivos de la carpeta elegida. Comprueba el perfil y la hora con el servidor.</p>' : ""}
     ${first ? reviewCards(d,sorted) : `<p>${instruction}</p>`}
     ${metrics.length ? `<details><summary style="cursor:pointer;margin:8px 0;color:#ceb7ef">Alcance del análisis de mods</summary><dl>${metrics.map(([label,value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></details>` : ""}
@@ -1197,12 +1335,14 @@ function updateToolHint() {
 function renderDetail() {
   _fl = "main";
   const box = $("detail");
+  box.classList.remove("olScoped");box.classList.toggle("olSimple",!olAdvanced);
   const e = current();
-  $("caseActions").hidden = !e;
+  $("caseActions").hidden = !e || (e.kind!=="local"&&!cfg?.admin);
   _detailSig = e ? [e.key, e.sha || "", e.data && e.data.verdict, e.data && e.data.timestamp, e.live && e.live.status + e.live.step + (liveState(e) || {}).kind].join("|") : "";
   if (!e) { closeMobileDetail(); box.innerHTML = `<div class="empty"><div class="empty-icon">👈</div><p>Selecciona un escaneo para ver detalles</p></div>`; return; }
-  const d = {...e.data};
+  const d = {...e.data,coverage_notes:scanNotes(e.data)};
   if (Array.isArray(d.findings)) d.findings = d.findings.map(f => {
+    if(olShort(f,d))return {...f,level:"info",detail:"La duración por sí sola no demuestra trampas. Verifica el alcance y las comprobaciones pendientes."};
     const m = /^Dijo NO tener botón de (ATRÁS|ADELANTE), pero Windows registró (\d+)/i.exec(f.title || "");
     return m ? {...f, title:`Paso ${m[1]} omitido. Windows registró ${m[2]} pulsaciones en la prueba anterior. Repite ese paso para comprobar la asignación.`} : f;
   });
@@ -1602,12 +1742,14 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
       ${isMob ? "" : fact("Tiempo de ejecución", mc.runtime || "?")}
       ${fact("Versión de Minecraft", d.mc_version && d.mc_version.game ? d.mc_version.game + (d.mc_version.tipo ? " · TIPO: " + d.mc_version.tipo : (d.mc_version.loader ? " · " + d.mc_version.loader : "")) + (d.mc_version.raw && d.mc_version.raw !== d.mc_version.game ? "  [nombre interno: " + d.mc_version.raw + "]" : "") + (d.mc_version.source ? "  (fuente: " + d.mc_version.source + ")" : "") : (d.mc_version && d.mc_version.bedrock ? "Bedrock " + d.mc_version.bedrock + (d.mc_version.tipo ? " · TIPO: " + d.mc_version.tipo : "") : "No detectada"))}
       ${fact("Duración / archivos", `${d.duration ?? "?"}s · ${(d.stats && d.stats.files_scanned) ?? "?"} archivos · v${d.version || "?"}`)}
-      ${fact("Administrador", platOf(d) === "mobile" ? "No aplica (móvil)" : (d.admin ? "✓ Sí" : "✗ No (escaneo parcial)"))}</dl></section><section class="player-group"><h3><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>Historial del sistema</h3><dl>      ${isMob ? "" : fact("Últimos arranques", (pc.boots && pc.boots.length) ? pc.boots.slice(0, 3).join(" · ") : "?")}
+      ${fact("Administrador", d.scope==="minecraft"?"No necesario":platOf(d) === "mobile" ? "No aplica (móvil)" : (d.admin ? "✓ Sí" : "✗ No (escaneo parcial)"))}</dl></section><section class="player-group"><h3><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>Historial del sistema</h3><dl>      ${isMob ? "" : fact("Últimos arranques", (pc.boots && pc.boots.length) ? pc.boots.slice(0, 3).join(" · ") : "?")}
       ${isMob ? "" : fact("Windows instalado", pc.install_date || "?")}
       ${fact(isMob ? "Celular encendido desde" : "PC encendido desde", pc.boot_time ? `${pc.boot_time} (${pc.uptime || "?"})` : "?")}
       ${isMob ? "" : fact("SO personalizado", (pc.custom_os && pc.custom_os.length) ? pc.custom_os.join(", ") : "Estándar")}
       ${isMob ? "" : fact("Papelera", (d.system && d.system.recycle_bin) || "?")}</dl></section></div></section>
+    ${d.scope==="minecraft"&&!olAdvanced?`<p class="kv">Nick · ${esc(mc.nick_source||"perfil o registro")} · Inicio · ${esc(mc.start||"sin confirmar")} · Reglas · ${esc(d.rules_version||"integradas")}</p>`:""}
     ${mcPanel(mc, sorted)}
+    ${olPanel(d,sorted,e)}
     ${buildBrief(d, lvl, sorted)}
     ${coverageHtml}
 
@@ -1634,51 +1776,7 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
     </nav>
     <div class="tab-content active" id="tab0">
       ${historyCard(d)}
-      ${recCard(d, true)}
-      ${(() => {
-        const F = (d.findings || []).filter((f) => !f.probable_fp && f.level !== "info" && !(/anydesk/i.test(f.title || "") && /^(Archivos|Prefetch|Recientes|Ejecutados|ShimCache|Navegador)$/.test(f.module || "")));
-        const top = F.sort((a, b) => (a.level === "red" ? 0 : 1) - (b.level === "red" ? 0 : 1)).slice(0, 4);
-        let saved = []; try { saved = JSON.parse(store.get("ss.chk." + (d.code || "")) || "[]"); } catch (e) {}
-        const STEPS = [
-          { t: "Mira lo que marcó el reporte", s: "Empieza por los 🔴 y luego los 🟡. Los 'probable falso positivo' casi nunca importan solos.",
-            h: ["Baja hasta <b>TODOS LOS HALLAZGOS POR MÓDULO</b> (más abajo en esta misma pestaña).",
-                "Abre primero los que tienen 🔴. Después los 🟡 de la lista de arriba («Mira esto primero»).",
-                "En cada hallazgo toca <b>🔎 Cómo comprobarlo y dónde encontrarlo</b>: ahí salen los pasos exactos y la ruta del archivo.",
-                "Copia la ruta que aparece (por ejemplo <code>C:\\Users\\...\\archivo.jar</code>), pégala en el Explorador de archivos (barra de arriba) y presiona Enter para ir directo.",
-                "Anota qué encontraste y a qué hora fue modificado: lo vas a comparar con lo que diga el jugador."] },
-          { t: "Haz la prueba tú, en vivo, por AnyDesk", s: "Lo que ves tú en su pantalla vale más que cualquier reporte.",
-            h: ["Pídele que abra Minecraft (el mismo con el que juega) y que te dé control del mouse y teclado por AnyDesk.",
-                "Presiona <b>Ctrl + Shift + Esc</b>: se abre el Administrador de tareas. Si se ve chiquito, toca <b>Más detalles</b> abajo a la izquierda.",
-                "Entra a la pestaña <b>Detalles</b> (la lista de la izquierda, o arriba según tu Windows) y busca <b>javaw.exe</b>. Ese es Minecraft/Lunar.",
-                "Clic derecho en javaw.exe → <b>Abrir la ubicación del archivo</b>. Debe abrir una carpeta de Lunar (<code>.lunarclient\\jre</code>) o del launcher de Minecraft. 🔴 Si abre Descargas, Escritorio o Temp, es muy sospechoso.",
-                "Mira la pantalla del juego 1 o 2 minutos mientras él juega: ¿aparece algún menú, letras o dibujos encima del juego que él no debería tener?",
-                "Pídele que presione Alt + Tab y te muestre qué otras ventanas tiene abiertas."] },
-          { t: "Revisa la carpeta de mods y el launcher", s: "Aquí se esconden los .jar de los clientes con trampa.",
-            h: ["Presiona <b>Win + R</b> (aparece una cajita), pega <code>%appdata%\\.minecraft\\mods</code> y presiona Enter. (Si da error, la carpeta no existe: está bien.)",
-                "Arriba en el Explorador toca <b>Ver → Mostrar → Elementos ocultos</b> y también <b>Extensiones de nombre de archivo</b>, para que no se escondan archivos.",
-                "Haz clic en la columna <b>Fecha de modificación</b> para ordenar: lo más nuevo arriba. Busca archivos <b>.jar</b> que no reconozcas o con fecha de hoy/ayer.",
-                "Repite con <code>%appdata%\\.minecraft</code> (la carpeta principal): busca <b>.jar sueltos</b> fuera de «mods» (por ejemplo uno llamado «injector», «agent» o «client»).",
-                "Repite con <code>%userprofile%\\.lunarclient</code> si usa Lunar Client.",
-                "Si dudas de un .jar: clic derecho → <b>Propiedades</b> y mira «Creado» y «Modificado». Búscalo en Google por su nombre."] },
-          { t: "Mira Papelera y Descargas por fecha", s: "Algo borrado o descargado justo antes del SS es la pista más clara.",
-            h: ["<b>Papelera:</b> en el Escritorio abre la «Papelera de reciclaje», clic derecho en un espacio vacío → <b>Ordenar por → Fecha de eliminación</b>. Mira lo borrado hoy y ayer.",
-                "<b>Descargas:</b> presiona Win + R, escribe <code>shell:Downloads</code> y Enter. Haz clic en <b>Fecha de modificación</b> para ordenar.",
-                "Busca archivos <b>.exe, .jar, .dll, .zip, .rar</b> recientes. Un .zip o .rar también puede traer un cheat adentro.",
-                "Abre «Este equipo» y mira si tiene otras unidades (D:, G:…). Entra en su carpeta Descargas también: el reporte puede marcar archivos ahí.",
-                "Si encuentras algo, pregunta: «¿Qué es esto y por qué lo descargaste/borraste?». No lo borres tú."] },
-          { t: "Haz la prueba de clics y pregunta", s: "Si algo no cuadra, pídele que lo explique. La respuesta cuenta tanto como el archivo.",
-            h: ["Abre la pestaña <b>🖱️ Macros</b> de este escaneo y mira los clics por segundo (CPS) y la variación entre clics.",
-                "Un humano varía entre clics. Si todos los clics tardan casi lo mismo (variación muy baja) o pasa de 15–20 CPS constantes, es sospechoso.",
-                "Mira cuántos mouses hay conectados. Dos mouses distintos pueden ser normal, pero pregunta cuál usa y por qué cambió.",
-                "Pregunta: «¿Qué mouse usas?», «¿tiene software (G HUB, Razer…)?» y pídele que te lo muestre.",
-                "Decide con todo junto: un amarillo solo nunca sanciona. Sanciona solo si hay pruebas que se repiten y no tienen explicación."] }
-        ];
-        return `<details class="warnbox plan">
-          <summary class="how-title" style="cursor:pointer">🧭 Plan de revisión paso a paso (5 pasos, ~10 min) · toca para abrir</summary>
-          ${top.length ? `<div style="margin:6px 0"><b>👉 Mira esto primero</b> <span class="kv">(toca «Cómo comprobarlo» en cada uno):</span>${top.map((f) => `<div style="margin:8px 0">${f.level === "red" ? "🔴" : "🟡"} <b>${esc(f.module)}:</b> ${esc(f.title)}${howHtml(f)}</div>`).join("")}</div>` : `<div style="margin:6px 0">🟢 El escaneo no marcó nada fuerte, pero igual haz los pasos 2 a 5: un cheat por hardware no deja rastro en el PC.</div>`}
-          ${STEPS.map((x, i) => `<div style="margin:12px 0"><label style="display:block;cursor:pointer"><input type="checkbox" data-act="chk" data-code="${esc(d.code || "")}" data-i="${i}" ${saved.includes(i) ? "checked" : ""}> <b>${i + 1}. ${x.t}</b><br><span class="kv" style="margin-left:22px;display:block">${x.s}</span></label><details class="how" style="margin-left:22px"><summary>📖 Cómo hacerlo paso a paso</summary><div class="how-body"><ol style="margin:6px 0 6px 18px;padding:0">${x.h.map((y) => `<li style="margin:5px 0">${y}</li>`).join("")}</ol></div></details></div>`).join("")}
-          <div class="kv" style="margin-top:8px">🔴 = señal fuerte, confírmala · 🟡 = pregunta y revisa · gris = normalmente no importa. Un amarillo solo nunca sanciona.</div>
-        </details>`; })()}
+      ${olAdvanced && d.scope!=="minecraft" ? recCard(d, true):""}
       ${evHtml}<div class="section-title">🚨 TODOS LOS HALLAZGOS POR MÓDULO</div>${filterBar}${findingsHtml}
     </div>
     <div class="tab-content" id="tab12">${actHtml}</div>
@@ -1701,6 +1799,7 @@ ${fact("Máquina virtual / emulador", pc.vm || "No comprobado (versión antigua)
     <div class="tab-content" id="tab6"><div class="section-title">🧾 REPORTE COMPLETO</div>
       <div class="actions" style="margin:0 0 12px"><button class="btn" data-act="download">⬇ Descargar JSON</button></div>
       <pre class="raw">${esc(JSON.stringify(d, null, 2))}</pre></div>`;
+  olAudit();
   applyFindingFilter();
   if (activeTab !== "0" && $("tab" + activeTab)) {
     document.querySelectorAll(".tab-content").forEach((x) => x.classList.remove("active"));
@@ -1742,6 +1841,7 @@ function openModal(html) {
 const closeModal = () => { $("modalRoot").innerHTML = ""; };
 
 function openGenerate() {
+  if(!cfg?.write)return toast("Necesitas permiso de escritura.",true);
   openModal(`
     <h2>➕ Generar código</h2>
     <p>Crea un código de un solo uso. El jugador lo escribe en el programa y su reporte aparecerá aquí.</p>
@@ -1791,6 +1891,7 @@ async function deleteSelected() {
   const e = current();
   if (!e) return toast("Selecciona un escaneo primero", true);
   if (e.kind === "local") { localEntries = localEntries.filter((x) => x.key !== e.key); selectedKey = null; buildEntries(); renderChips(); renderList(); renderDetail(); return; }
+  if(!cfg?.admin)return toast("La eliminación está reservada a administración.",true);
   if (!confirm(e.kind === "pending" ? `¿Anular el código ${e.data.code}?` : `¿Borrar el escaneo ${e.data.code}?`)) return;
   const dir = e.kind === "pending" ? "codes" : "data";
   const r = await api("DELETE", `contents/${dir}/${encodeURIComponent(e.name)}`, {
@@ -2060,7 +2161,8 @@ function howHtml(x) {
       ${f.sha256 ? `<div class="kv" style="margin-top:4px">SHA-256: <span class="how-path">${esc(f.sha256)}</span></div>` : ""}
       <div class="kv" style="margin-top:4px">Descargado desde: <b>${esc(f.hosturl || "sin marca de descarga")}</b>${f.referrerurl ? " · Página: <b>" + esc(f.referrerurl) + "</b>" : ""}</div>` : ""}
       <div class="actions">
-        <button class="btn" data-act="copy" data-text="${esc(path)}">📋 Copiar ruta</button>        ${f && f.sha256 ? `<a class="btn" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/file/${esc(f.sha256)}">🛡 Buscar en VirusTotal</a>` : ""}
+        <button class="btn" data-act="copy" data-text="${esc(path)}">📋 Copiar ruta</button>
+        ${f && f.sha256 ? `<a class="btn" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/file/${esc(f.sha256)}">🛡 Buscar en VirusTotal</a>` : ""}
       </div></div>`;
   }
   return `<details class="how"><summary>🔎 Cómo comprobarlo y dónde encontrarlo</summary><div class="how-body">
@@ -2081,7 +2183,7 @@ function sanctionText(d) {
   L.push(`Jugador (nick): ${mc.nick || "?"}${mc.alts && mc.alts.length ? " | Otras cuentas: " + mc.alts.join(", ") : ""}`);
   L.push(`Fecha del escaneo: ${d.timestamp || "?"} | PC: ${pc.hostname || "?"} / ${pc.user || "?"} | País: ${pc.country || "?"}`);
   L.push(`PC encendido desde: ${pc.boot_time || "?"} (${pc.uptime || "?"}) | Inicio de Minecraft: ${mc.start || "sin confirmar"}`);
-  L.push(platOf(d)==="mobile" ? "Android · Comprueba el alcance de la revisión en el informe." : `Administrador: ${d.admin ? "sí" : "NO (escaneo parcial)"}`);
+  L.push(d.scope==="minecraft"?"Alcance · Minecraft":platOf(d)==="mobile" ? "Android · Comprueba el alcance de la revisión en el informe." : `Administrador: ${d.admin ? "sí" : "NO (escaneo parcial)"}`);
   L.push("");
   if (reds.length) { L.push(`INDICIOS DE PRIORIDAD ALTA (${reds.length}):`); reds.forEach((x, i) => L.push(`${i + 1}. [${x.module}] ${x.title}\n   ${cut(x.detail, 350)}`)); L.push(""); }
   if (yel.length) { L.push(`ALERTAS A REVISAR (${yel.length}):`); yel.slice(0, 15).forEach((x, i) => L.push(`${i + 1}. [${x.module}] ${x.title}`)); if (yel.length > 15) L.push(`… y ${yel.length - 15} más`); L.push(""); }
@@ -2161,7 +2263,7 @@ function shareModel() {
   const det = !!($("shDet") && $("shDet").checked);
   const cut = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
   return {
-    verdict: VERDICT_TXT[lvl] || VERDICT_TXT.partial, lvl,
+    verdict: [olLabels[olState(d)],...(VERDICT_TXT[lvl] || VERDICT_TXT.partial).slice(1)], lvl,
     nick: (d.minecraft && d.minecraft.nick) || "?", code: d.code || "?", date: d.timestamp || "",
     plat: PLATFORMS[platOf(d)].label, note: ($("shNote") ? $("shNote").value.trim() : ""),
     reasons: items.filter((x) => sel.has(x.i)).map((x) => ({ level: x.level, text: `${x.module ? x.module + ": " : ""}${x.title}`, detail: det ? cut(x.detail, 230) : "" })),
@@ -2282,6 +2384,47 @@ document.addEventListener("click", (ev) => {
     activeTab = t.dataset.tab; updateToolHint(); if (activeTab === "7") loadShot(); return;
   }
   switch (t.dataset.act) {
+    case "olHealth":{
+      const out=$("olHealth");out.textContent="Consultando…";
+      Promise.all([api("GET",""),api("GET","contents/config/signatures.json")]).then(([repo,rules])=>{
+        out.textContent="Repositorio · "+repo.status+" / reglas · "+rules.status+(rules.status===200?" · "+String(rules.data.sha||"").slice(0,10):" · comprueba el acceso");
+      });break;
+    }
+    case "olVerify":{
+      const out=$("olDigest");out.textContent="Comprobando…";
+      olVerify($("olFile").files[0]).then(msg=>out.textContent=msg).catch(err=>out.textContent=err.message);break;
+    }
+    case "olSettings":
+    case "olQuality":{
+      const area=$("olQuality");
+      area.hidden=!area.hidden && area.dataset.mode===t.dataset.act;area.dataset.mode=t.dataset.act;
+      if(!area.hidden){area.innerHTML=t.dataset.act==="olSettings"?olSettings():olQuality();area.scrollIntoView({block:"nearest"});}
+      break;
+    }
+    case "olMode":
+      olAdvanced=!olAdvanced;store.set("ol.view",olAdvanced?"advanced":"simple");
+      activeTab="0";renderDetail();$("olPanel")?.scrollIntoView({block:"nearest"});break;
+    case "olTimeline":
+      document.querySelector('.tab-btn[data-tab="1"]')?.click();
+      $("tab1")?.scrollIntoView({block:"start"});break;
+    case "olLink":{
+      const e=current(),line=$("olLine").value;
+      olParse(line,e.data).then(v=>{
+        olCache.set(olKey(e),{...v,checks:[]});
+        if(current()===e){renderDetail();toast("Resumen vinculado. Verifica la modalidad.");}
+      }).catch(err=>toast(err.message,true));break;
+    }
+    case "olNext":
+    case "olBack":{
+      const e=current(),a=olData(e);
+      if(t.dataset.act==="olNext")a.checks.push(Number(t.dataset.step));else a.checks.pop();
+      olCache.set(olKey(e),a);renderDetail();
+      $("olPanel")?.scrollIntoView({block:"nearest"});break;
+    }
+    case "olRate":{
+      olLog(t.dataset.rate,current(),$("olRule").value);
+      $("olSaved").textContent="Evaluación local registrada durante 30 días. No se aplicó ninguna sanción.";break;
+    }
     case "saveReview": {
       const note = $("reviewNote").value.trim();
       if (!note) { $("reviewSaved").textContent = " Escribe qué comprobaste."; $("reviewNote").focus(); break; }
